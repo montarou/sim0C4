@@ -1,0 +1,15 @@
+#ifndef ANALYSIS_MANAGER_SETUP_HH
+#define ANALYSIS_MANAGER_SETUP_HH
+
+// Initialisation de l'analyse avec G4AnalysisManager
+void SetupAnalysis();
+
+// Finalisation de l'analyse
+// Enregistre les données et ferme le fichier
+void FinalizeAnalysis();
+
+// Exposer l'ID du ntuple "plane_passages" créé dans SetupAnalysis
+// Retourne -1 si non configuré.
+int GetPlanePassageNtupleId();
+
+#endif

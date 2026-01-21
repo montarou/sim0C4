@@ -1,0 +1,150 @@
+-------------------------------------------------------------------
+
+     =========================================================
+     Geant4 - an Object-Oriented Toolkit for Simulation in HEP
+     =========================================================
+
+                            Sim0C4
+                            ------
+			    
+ History:
+  31-07-2025 : Gerard Montarou
+  12-08-2025 : Gerard Montarou
+  
+ Version speciales de sim0c2 avec la generation du spectre de X continu par Bremmstrahlung
+ ce spectre est tabule depuis un spectre experimental fourni avec le mini X
+ 	
+ 1- Geometry construction
+    ---------------------
+
+ Géométrie simple
+
+ 31-07-2025 : Gerard Montarou
+ logicWorld : xWorld = 0.5*m, yWorld = 0.5*m, zWorld = 0.5*m MyAir
+ logicEnveloppe : radiusEnveloppe = 3.5 * cm, MyAir
+ logicWaterCube : WaterCubeSizeX  = (10.0*cm)/2,WaterCubeSizeY  = (10.0*cm)/2,WaterCubeSizeZ  = (2.0*cm)/2 MyWater
+ logicsphereWater : Rin = 0.0, Rout = 3.0*mm MyWater
+ GDML : "MiniX-EnveloppeTubeX-StainlessSteel304.gdml"
+ GDML : "MiniX-TubeXAlumine-DialuminiumTrioxide.gdml"
+ GDML : "MiniX-TubeXAnodeTungsten-Tungsten.gdml"
+ GDML : "MiniX-TubeXContenuVideAnode_FenetreSortie-Vacuum.gdml"
+ GDML : "MiniX-TubeXContenuVideCathode_Anode-Vacuum.gdml"
+ GDML : "MiniX-TubeXFenetreBeryllium-Beryllium.gdml"
+
+ 12-08-2025 : Gerard Montarou
+ logicWorld : xWorld = 0.3*m, yWorld = 0.3*m, zWorld = 0.3*m MyAir
+ logicEnveloppe => cube xEnveloppe = 10*cm, yEnveloppe = 10*cm, zEnveloppe = 3*cm, MyAir
+ plan de scoring (face + de logic enveloppe)
+
+
+
+ 2- Physics list
+    ------------
+
+ physics list simple
+         	
+ 3- Primary generator
+    -----------------
+
+ There are 5 concrete primary generator action classes
+ (PrimaryGeneratorActionN, N=0,1,2,3,4) which can be used as an independent sample
+ code. 
+ PrimaryGeneratorAction is the class which uses and switches between these 
+ 5 concrete action classes. Each concrete generator action shoots geantinoes
+ in a distribution decribed below.
+ 
+ 3.0- uniform particle direction in a given solid angle
+ 3.1- Generate several vertices and particles per event
+ 3.2- Show how to sample a tabulated function (energy spectrum)
+      ---------------------------------------------------------
+ Fond continu du Bremmstrahlung
+ Energy is sampled from a tabulated function defined in InitFunction().
+ The function is assumed positive, linear per segment, continuous.
+ Two sampling methods are illustrated : RejectAccept() and InverseCumul()
+ (see Particle Data Group: pdg.lbl.gov --> Monte Carlo techniques)
+ Histogram 1 shows generated energy spectrum.
+       
+ 3.3- Divergent beam in an arbitrary direction with rotation matrix 
+ 3.4- Shooting primaries in spherical coordinates with rotation matrix
+
+ 4- Visualisation
+    -------------
+ 
+ Visualization Manager is set in the main().
+ Initialisation of the drawing is done via the commands
+ /vis/.. in the macro vis.mac. This macro is automatically read from the main 
+ in case of interactive running mode.
+ 
+ 5- Histogramme et Ntuples
+    --------------
+    CreateH1("E_in",  "Énergie des particules entrantes dans la sphere", 75, 0., 75*keV);
+    CreateH1("E_out", "Énergie des particules sortantes de la sphere", 75, 0., 75*keV);
+    CreateH1("E_in_Be",  "Énergie des particules entrant dans Beryllium", 75, 0., 75*keV);
+    CreateH1("E_out_Be", "Énergie des particules sortant du Beryllium", 75, 0., 75*keV);
+    CreateH1("E_dep_Be", "Énergie deposee dans le Beryllium", 100, 0., 50*keV);
+    CreateH1("E_dep_WaterSphere", "Énergie deposee dans la WaterSphere", 100, 0., 50*keV);
+    CreateH1("NbHitsPerEvent", "Nombre de hits par événement", 10, 0., 10.);
+
+    // Ntuple pour les hits dans la sphère
+    CreateNtuple("SphereHits", "Dépôts d'énergie dans la sphère");
+    CreateNtupleIColumn("Event"); // Event Number
+    CreateNtupleDColumn("x");     // position X
+    CreateNtupleDColumn("y");     // position Y
+    CreateNtupleDColumn("z");     // position Z
+    CreateNtupleDColumn("Edep");  // énergie déposée
+
+    CreateNtuple("trackInfo", "Track user info");
+    CreateNtupleIColumn("eventID");
+    CreateNtupleIColumn("enteredCube");
+    CreateNtupleIColumn("enteredSphere");
+    CreateNtupleSColumn("creatorProcess");
+    CreateNtupleIColumn("nbInteractedInBe");
+
+    CreateNtuple("SphereStats", "Statistiques par événement");
+    CreateNtupleIColumn("Event");
+    CreateNtupleIColumn("NbHits");
+    CreateNtupleDColumn("TotalEdep");
+    CreateNtupleDColumn("MeanEdep");    // énergie moyenne
+    CreateNtupleDColumn("MaxEdep");     // max edep
+    CreateNtupleSColumn("MostCommonParticle");  // nom le plus fréquent
+
+	
+  - Macros provided in this example:
+      - run0.mac: see above primaryGenerator, case 0
+      - run1.mac: see above primaryGenerator, case 1
+      - run2.mac: see above primaryGenerator, case 2
+      - run3.mac: see above primaryGenerator, case 3
+      - run4.mac: see above primaryGenerator, case 4
+      - particleGun.in: macro used in Geant4 testing (similar to run0.mac)
+	
+ 6- Histograms
+    ----------
+ 
+  particleGun produces several 1D histograms which are saved as
+  particleGun.root by default.
+
+      1 : energy spectrum dN/dE = f(E)
+      2 : vertex position: radial distr dN/dv = f(r)
+      3 : vertex position: cos(theta)
+      4 : vertex position: phi
+      5 : particle direction in local frame: cos(alpha)
+      6 : particle direction in local frame: psi
+
+  Please note that histogram 1 will be filled only if you use 
+  PrimaryGeneratorAction2, histos 5,6 with PrimaryGeneratorAction0 and 3
+  and 2 through 6 will be filled with PrimaryGeneratorAction4.
+
+  The histograms are managed by the HistoManager class and its Messenger. 
+  The histos can be individually activated with the command :
+  /analysis/h1/set id nbBins  valMin valMax unit 
+  where unit is the desired unit for the histo (MeV or keV, deg or mrad, etc..)
+   
+  One can control the name of the histograms file with the command:
+  /analysis/h1/setFileName  name  (default particleGun)
+   
+   It is possible to choose the format of the histogram file : root (default),
+   xml, csv, by using namespace in HistoManager.hh
+   
+   It is also possible to print selected histograms on an ascii file:
+   /analysis/h1/setAscii id
+   All selected histos will be written on a file name.ascii (default gunExample)
