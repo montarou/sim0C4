@@ -1,0 +1,343 @@
+================================================================================
+              MODIFICATIONS APPORTÉES AU PROJET GEANT4 - SIMULATION TUBE X
+================================================================================
+
+Date : Janvier 2025
+
+================================================================================
+1. SOURCE VOLUMIQUE DANS L'ANODE TUNGSTÈNE
+================================================================================
+
+FICHIERS MODIFIÉS :
+- DetectorConstruction.hh
+- DetectorConstruction.cc
+- PrimaryGeneratorAction2.hh
+- PrimaryGeneratorAction2.cc
+
+DESCRIPTION :
+La source de particules, initialement ponctuelle (position fixe), a été modifiée
+pour devenir une source volumique distribuée dans le volume GDML de l'anode en
+tungstène (MiniX-TubeXAnodeTungsten-Tungsten).
+
+MÉTHODE UTILISÉE : Rejection Sampling
+1. Récupération de la bounding box du volume GDML de l'anode
+2. Génération d'un point aléatoire uniformément dans cette bounding box
+3. Test si le point est à l'intérieur du solide avec G4VSolid::Inside()
+4. Si oui : acceptation du point ; sinon : nouvelle tentative
+
+DIMENSIONS DE L'ANODE :
+- X : [-3.5, +3.5] mm
+- Y : [-3.5, +3.5] mm
+- Z : [-0.001, 0.0] mm (épaisseur ~1 µm)
+
+NOUVELLES MÉTHODES AJOUTÉES :
+
+Dans DetectorConstruction :
+- GetAnodeLogicalVolume()  : retourne le volume logique de l'anode
+- GetAnodePhysicalVolume() : retourne le volume physique de l'anode
+- GetAnodeSolid()          : retourne le solide pour le test Inside()
+- GetAnodeBoundingBox()    : retourne les limites de la bounding box
+
+Dans PrimaryGeneratorAction2 :
+- GeneratePositionInAnode()   : génère une position aléatoire dans l'anode
+- SetVolumeSourceMode(bool)   : active/désactive le mode source volumique
+- GetVolumeSourceMode()       : retourne l'état du mode
+- InitializeAnodeVolume()     : initialise les paramètres du volume source
+
+UTILISATION :
+Le mode source volumique est activé par défaut (fUseVolumeSource = true).
+Pour revenir à la source ponctuelle :
+    primaryGenerator->SetVolumeSourceMode(false);
+
+
+================================================================================
+2. MODIFICATION DE LA GÉOMÉTRIE
+================================================================================
+
+FICHIER MODIFIÉ :
+- DetectorConstruction.cc
+
+MODIFICATIONS :
+
+a) Dimensions de l'enveloppe réduites en X et Y :
+   - Avant : hx = hy = 20 cm (±200 mm)
+   - Après : hx = hy = 5 cm (±50 mm)
+   - Z inchangé : hz = 6 cm (±60 mm)
+
+b) Position du cube de conversion translatée de +30 cm sur l'axe Z :
+   - Avant : centre à z = 80 mm
+   - Après : centre à z = 380 mm
+   - La sphère de comptage suit automatiquement (volume fille)
+
+c) Plan de scoring déplacé :
+   - Avant : z ≈ 60 mm (face +Z de l'enveloppe)
+   - Après : z = 6 mm (juste après la fenêtre Be du tube X)
+
+d) Couleur du plan de scoring modifiée :
+   - Avant : rouge translucide (alpha = 0.4)
+   - Après : rouge opaque (alpha = 1.0)
+
+
+================================================================================
+3. AJOUT DE PLANS DE COMPTAGE SUPPLÉMENTAIRES
+================================================================================
+
+FICHIER MODIFIÉ :
+- DetectorConstruction.cc
+
+8 PLANS DE COMPTAGE AU TOTAL :
+
+| Plan           | Centre Z  | Dimensions (demi)      | Volume parent |
+|----------------|-----------|------------------------|---------------|
+| ScorePlane     | 6 mm      | 5cm × 5cm × 0.5µm      | enveloppe     |
+| ScorePlane2    | 8 mm      | 5cm × 5cm × 0.5mm      | enveloppe     |
+| ScorePlane3    | 10 mm     | 5cm × 5cm × 0.5mm      | enveloppe     |
+| ScorePlane4    | 20 mm     | 5cm × 5cm × 0.5mm      | enveloppe     |
+| ScorePlane5    | 40 mm     | 5cm × 5cm × 0.5mm      | enveloppe     |
+| ScorePlane6    | 60 mm     | 5cm × 5cm × 0.5mm      | logicWorld    |
+| ScorePlane7    | 80 mm     | 5cm × 5cm × 0.5mm      | logicWorld    |
+| ScorePlane8    | 100 mm    | 5cm × 5cm × 0.5mm      | logicWorld    |
+
+Note : Les plans à 6cm, 8cm et 10cm dépassent l'enveloppe (±60mm) et sont
+donc placés dans logicWorld.
+
+Tous les plans sont affichés en rouge opaque pour la visualisation.
+
+LIMITES DE STEP DANS LES PLANS DE COMPTAGE :
+
+| Plan           | Step max  |
+|----------------|-----------|
+| ScorePlane     | 0.05 mm   |
+| ScorePlane2    | 0.1 mm    |
+| ScorePlane3    | 0.1 mm    |
+| ScorePlane4    | 0.1 mm    |
+| ScorePlane5    | 0.1 mm    |
+| ScorePlane6    | 0.1 mm    |
+| ScorePlane7    | 0.1 mm    |
+| ScorePlane8    | 0.1 mm    |
+
+Ces limites garantissent que les particules font au moins un step à l'intérieur
+de chaque plan, ce qui est nécessaire pour la détection par les SensitiveDetectors.
+
+
+================================================================================
+4. MODIFICATION DU NTUPLE plane_passages (SurfaceSpectrumSD)
+================================================================================
+
+FICHIERS MODIFIÉS :
+- SurfaceSpectrumSD.cc
+- AnalysisManagerSetup.cc
+
+DESCRIPTION :
+Ajout de trois nouvelles colonnes au ntuple "plane_passages" pour le plan
+de scoring ScorePlane (z = 6 mm) : trackID, parentID et creator_process.
+
+NTUPLE "plane_passages" (MODIFIÉ) :
+
+| Col | Nom              | Type   | Description                              |
+|-----|------------------|--------|------------------------------------------|
+| 0   | x_mm             | double | Position X de sortie (mm)                |
+| 1   | y_mm             | double | Position Y de sortie (mm)                |
+| 2   | z_mm             | double | Position Z de sortie (mm)                |
+| 3   | ekin_keV         | double | Énergie cinétique (keV)                  |
+| 4   | pdg              | int    | Code PDG de la particule                 |
+| 5   | name             | string | Nom de la particule                      |
+| 6   | trackID          | int    | NOUVEAU - Identifiant unique de la trace |
+| 7   | parentID         | int    | NOUVEAU - TrackID du parent (0=primaire) |
+| 8   | creator_process  | string | NOUVEAU - Processus créateur             |
+
+
+================================================================================
+5. NOUVEAU SENSITIVE DETECTOR : ScorePlane2SD
+================================================================================
+
+NOUVEAUX FICHIERS :
+- ScorePlane2SD.hh
+- ScorePlane2SD.cc
+
+FICHIERS MODIFIÉS :
+- AnalysisManagerSetup.hh
+- AnalysisManagerSetup.cc
+- DetectorConstruction.cc
+
+DESCRIPTION :
+Création d'un nouveau SensitiveDetector pour le plan de comptage ScorePlane2
+(positionné à z = 8 mm). Ce SD enregistre les particules traversant le plan
+dans le sens des Z positifs.
+
+CONDITIONS D'ENREGISTREMENT :
+1. La particule doit ENTRER dans le volume physScorePlane2
+2. La direction doit être vers +Z (dir.z() > 0)
+3. Chaque particule n'est comptée qu'une seule fois par événement
+
+NOUVEAU NTUPLE : "ScorePlane2_passages"
+
+| Col | Nom              | Type   | Description                              |
+|-----|------------------|--------|------------------------------------------|
+| 0   | pdg              | int    | Code PDG de la particule                 |
+| 1   | name             | string | Nom de la particule                      |
+| 2   | is_secondary     | int    | 0 = primaire, 1 = secondaire             |
+| 3   | x_mm             | double | Position X à l'entrée (mm)               |
+| 4   | y_mm             | double | Position Y à l'entrée (mm)               |
+| 5   | ekin_keV         | double | Énergie cinétique à l'entrée (keV)       |
+| 6   | trackID          | int    | Identifiant unique de la trace           |
+| 7   | parentID         | int    | TrackID du parent (0 si primaire)        |
+| 8   | creator_process  | string | Processus créateur                       |
+
+VALEURS POSSIBLES DE creator_process :
+- "primary"  : particule primaire (générée par la source)
+- "phot"     : effet photoélectrique
+- "compt"    : diffusion Compton
+- "conv"     : création de paires
+- "eBrem"    : Bremsstrahlung électronique
+- "eIoni"    : ionisation électronique
+- "Rayl"     : diffusion Rayleigh
+
+FONCTION D'ACCÈS À L'ID DU NTUPLE :
+    int GetScorePlane2NtupleId();
+
+
+================================================================================
+6. NOUVEAU SENSITIVE DETECTOR : ScorePlane3SD
+================================================================================
+
+NOUVEAUX FICHIERS :
+- ScorePlane3SD.hh
+- ScorePlane3SD.cc
+
+FICHIERS MODIFIÉS :
+- AnalysisManagerSetup.hh
+- AnalysisManagerSetup.cc
+- DetectorConstruction.cc
+
+DESCRIPTION :
+Création d'un SensitiveDetector pour le plan de comptage ScorePlane3
+(positionné à z = 10 mm). Ce SD enregistre les particules traversant le plan
+dans le sens des Z positifs.
+
+CONDITIONS D'ENREGISTREMENT :
+1. La particule doit ENTRER dans le volume physScorePlane3
+2. La direction doit être vers +Z (dir.z() > 0)
+3. Chaque particule n'est comptée qu'une seule fois par événement
+
+NOUVEAU NTUPLE : "ScorePlane3_passages"
+
+| Col | Nom              | Type   | Description                              |
+|-----|------------------|--------|------------------------------------------|
+| 0   | pdg              | int    | Code PDG de la particule                 |
+| 1   | name             | string | Nom de la particule                      |
+| 2   | is_secondary     | int    | 0 = primaire, 1 = secondaire             |
+| 3   | x_mm             | double | Position X à l'entrée (mm)               |
+| 4   | y_mm             | double | Position Y à l'entrée (mm)               |
+| 5   | ekin_keV         | double | Énergie cinétique à l'entrée (keV)       |
+| 6   | trackID          | int    | Identifiant unique de la trace           |
+| 7   | parentID         | int    | TrackID du parent (0 si primaire)        |
+| 8   | creator_process  | string | Processus créateur                       |
+
+FONCTION D'ACCÈS À L'ID DU NTUPLE :
+    int GetScorePlane3NtupleId();
+
+
+================================================================================
+7. RÉCAPITULATIF DES NTUPLES EXISTANTS
+================================================================================
+
+NTUPLE 0 : "SphereHits"
+- Event, x, y, z, Edep, particle_pdg, particle_name
+- process_name, process_type, process_subtype
+
+NTUPLE 1 : "trackInfo"
+- eventID, enteredCube, enteredSphere, creatorProcess, nbInteractedInBe
+
+NTUPLE 2 : "SphereStats"
+- Event, NbHits, TotalEdep, MeanEdep, MaxEdep, MostCommonParticle
+
+NTUPLE 3 : "plane_passages"
+- x_mm, y_mm, z_mm, ekin_keV, pdg, name, trackID, parentID, creator_process
+
+NTUPLE 4 : "ScorePlane2_passages"
+- pdg, name, is_secondary, x_mm, y_mm, ekin_keV, trackID, parentID, creator_process
+
+NTUPLE 5 : "ScorePlane3_passages"
+- pdg, name, is_secondary, x_mm, y_mm, ekin_keV, trackID, parentID, creator_process
+
+
+================================================================================
+8. RÉCAPITULATIF DES HISTOGRAMMES EXISTANTS
+================================================================================
+
+| ID | Nom                    | Description                          | Range      |
+|----|------------------------|--------------------------------------|------------|
+| 0  | E_in                   | Énergie entrantes sphère             | 0-75 keV   |
+| 1  | E_out                  | Énergie sortantes sphère             | 0-75 keV   |
+| 2  | E_in_Be                | Énergie entrant Béryllium            | 0-75 keV   |
+| 3  | E_out_Be               | Énergie sortant Béryllium            | 0-75 keV   |
+| 4  | E_dep_Be               | Énergie déposée Béryllium            | 0-50 keV   |
+| 5  | E_dep_WaterSphere      | Énergie déposée WaterSphere          | 0-50 keV   |
+| 6  | NbHitsPerEvent         | Nombre de hits par événement         | 0-10       |
+| 7  | theta primaire         | Distribution theta primaire          | 0-180°     |
+| 8  | phi primaire           | Distribution phi primaire            | -180-180°  |
+| 9  | theta secondaire       | Distribution theta secondaire        | 0-180°     |
+| 10 | phi secondaire         | Distribution phi secondaire          | -180-180°  |
+| 11 | theta emission         | Distribution theta initial           | 0-180°     |
+| 12 | energie a l'emission   | Distribution énergie initiale        | 0-50 keV   |
+
+
+================================================================================
+9. LISTE DES FICHIERS À REMPLACER/AJOUTER
+================================================================================
+
+FICHIERS À REMPLACER DANS include/ :
+- DetectorConstruction.hh
+- PrimaryGeneratorAction2.hh
+- AnalysisManagerSetup.hh
+- SurfaceSpectrumSD.hh
+
+FICHIERS À AJOUTER DANS include/ :
+- ScorePlane2SD.hh
+- ScorePlane3SD.hh
+
+FICHIERS À REMPLACER DANS src/ :
+- DetectorConstruction.cc
+- PrimaryGeneratorAction2.cc
+- AnalysisManagerSetup.cc
+- SurfaceSpectrumSD.cc
+
+FICHIERS À AJOUTER DANS src/ :
+- ScorePlane2SD.cc
+- ScorePlane3SD.cc
+
+
+================================================================================
+10. SCHÉMA DE LA GÉOMÉTRIE SUR L'AXE Z
+================================================================================
+
+Z (mm)
+   │
+ 500 ┤ ═══════════════════ Limite World (+Z)
+     │
+ 390 ┤ ─────────────────── Sortie cube de conversion
+     │      ░░░░░░░░░░░░░░  Cube H₂O (centre 380 mm)
+ 378 ┤      ░░░▓▓▓▓▓░░░░░░  Sphère (centre 375 mm)
+ 370 ┤ ─────────────────── Entrée cube
+     │
+ 100 ┤ ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓ ScorePlane8 (dans World)
+  80 ┤ ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓ ScorePlane7 (dans World)
+  60 ┤ ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓ ScorePlane6 (dans World)
+     │═══════════════════ Limite enveloppe (+Z)
+  40 ┤ ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓ ScorePlane5
+  20 ┤ ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓ ScorePlane4
+  10 ┤ ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓ ScorePlane3
+   8 ┤ ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓ ScorePlane2 (avec SD)
+   6 ┤ ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓ ScorePlane (avec SD)
++5.65┤ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ Fenêtre Be (sortie tube X)
+   0 ┤ ·······Anode········ Source volumique
+-53.15┤ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ Limite tube X (-Z)
+ -60 ┤═══════════════════ Limite enveloppe (-Z)
+     │
+-500 ┤ ═══════════════════ Limite World (-Z)
+
+
+================================================================================
+                              FIN DU DOCUMENT
+================================================================================

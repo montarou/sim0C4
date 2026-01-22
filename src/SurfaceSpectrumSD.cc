@@ -6,6 +6,7 @@
 #include "G4Threading.hh"
 #include "G4Track.hh"
 #include "G4ParticleDefinition.hh"
+#include "G4VProcess.hh"
 
 // ============================================================================
 // [ADD] Helper Master/Worker (ou SEQ) pour les logs
@@ -162,13 +163,24 @@ G4bool SurfaceSpectrumSD::ProcessHits(G4Step* step, G4TouchableHistory*)
       const G4int pdg     = def ? def->GetPDGEncoding()  : 0;
       const G4String name = def ? def->GetParticleName() : "unknown";
 
-      // colonnes : x_mm, y_mm, z_mm, Ek_keV, pdg, name
+      // [ADD] TrackID, ParentID et processus créateur
+      const G4Track* track = step->GetTrack();
+      const G4int trackID = track->GetTrackID();
+      const G4int parentID = track->GetParentID();
+      const G4VProcess* creatorProcess = track->GetCreatorProcess();
+      G4String creator_process = "primary";
+      if (creatorProcess) {
+          creator_process = creatorProcess->GetProcessName();
+      }
+
+      // colonnes : x_mm, y_mm, z_mm, Ek_keV, pdg, name, trackID, parentID, creator_process
 
       static int c=0, maxPrint=10;
       if (c < maxPrint) {
         G4cout << "[plane_passages][fill#" << (c+1) << "] id=" << fPassageNtupleId
         << " x="<<x_mm<<" y="<<y_mm<<" z="<<z_mm
-        << " E="<<E_keV<<" keV pdg="<<pdg<<" name="<<name << G4endl;
+        << " E="<<E_keV<<" keV pdg="<<pdg<<" name="<<name
+        << " trackID="<<trackID<<" parentID="<<parentID<<" creator="<<creator_process << G4endl;
         ++c;
       }
       man->FillNtupleDColumn(fPassageNtupleId, 0, x_mm);
@@ -177,6 +189,9 @@ G4bool SurfaceSpectrumSD::ProcessHits(G4Step* step, G4TouchableHistory*)
       man->FillNtupleDColumn(fPassageNtupleId, 3, E_keV);
       man->FillNtupleIColumn(fPassageNtupleId, 4, pdg);
       man->FillNtupleSColumn(fPassageNtupleId, 5, name);
+      man->FillNtupleIColumn(fPassageNtupleId, 6, trackID);
+      man->FillNtupleIColumn(fPassageNtupleId, 7, parentID);
+      man->FillNtupleSColumn(fPassageNtupleId, 8, creator_process);
       man->AddNtupleRow(fPassageNtupleId);
 
       // [ADD] rows counter and unique primary event marker

@@ -206,9 +206,9 @@ void DetectorConstruction::ConstructGDML()
         G4GDMLParser parser;
 
         // --- Enveloppe cubique centrée en (0,0,0), matériau : air ---
-        const G4double hx = 20.0*cm;   // demi-dimension X
-        const G4double hy = 20.0*cm;   // demi-dimension Y
-        const G4double hz =  6.0*cm;   // demi-dimension Z
+        const G4double hx = 5.0*cm;    // demi-dimension X = 50 mm
+        const G4double hy = 5.0*cm;    // demi-dimension Y = 50 mm
+        const G4double hz = 6.0*cm;    // demi-dimension Z = 60 mm
 
         auto solidEnveloppe  = new G4Box("solidEnveloppeGDML", hx, hy, hz);
         auto logicEnveloppe  = new G4LogicalVolume(solidEnveloppe, MyAir, "logicEnveloppeGDML");
@@ -222,7 +222,7 @@ void DetectorConstruction::ConstructGDML()
         logicEnveloppe->SetVisAttributes(visAttrEnveloppe);
 
 
-        // Plan de scoring sur la face à z = +6 cm de l'enveloppe ---
+        // Plan de scoring à z = +6 mm (juste après la fenêtre Be du tube X) ---
 
         // épaisseur ultra-fine du plan (à ajuster si nécessaire)
         const G4double tPlane = 1.0*um;
@@ -231,9 +231,9 @@ void DetectorConstruction::ConstructGDML()
         solidScorePlane = new G4Box("solidScorePlane", hx, hy, tPlane/2.0);
         logicScorePlane = new G4LogicalVolume(solidScorePlane, MyAir, "logicScorePlane");
 
-        // Placement : collé à la face +Z, côté intérieur de l'enveloppe
+        // Placement à z = +6 mm
         physScorePlane = new G4PVPlacement(0,
-                        G4ThreeVector(0., 0., +hz - tPlane/2.0), // centre du plan
+                        G4ThreeVector(0., 0., +6.0*mm), // centre du plan
                         logicScorePlane,
                         "physScorePlane",
                         logicEnveloppe,   // parent = enveloppe
@@ -241,9 +241,34 @@ void DetectorConstruction::ConstructGDML()
                         0,
                         true);
 
-        auto vis = new G4VisAttributes(G4Colour(1.,0.,0.,0.4)); // rouge translucide
+        auto vis = new G4VisAttributes(G4Colour(1.,0.,0.,1.0)); // rouge opaque
         vis->SetForceSolid(true);
         logicScorePlane->SetVisAttributes(vis);
+
+        // -------------------------------------------------------------------
+        // Plan de comptage supplémentaire à z = +8 mm
+        // Parallélépipède : demi-dimensions x=5cm, y=5cm, z=1mm
+        // -------------------------------------------------------------------
+        const G4double hxPlane2 = 5.0*cm;   // demi-dimension X = 50 mm
+        const G4double hyPlane2 = 5.0*cm;   // demi-dimension Y = 50 mm
+        const G4double hzPlane2 = 0.5*mm;   // demi-dimension Z = 0.5 mm
+
+        G4Box* solidScorePlane2 = new G4Box("solidScorePlane2", hxPlane2, hyPlane2, hzPlane2);
+        G4LogicalVolume* logicScorePlane2 = new G4LogicalVolume(solidScorePlane2, MyAir, "logicScorePlane2");
+
+        new G4PVPlacement(0,
+                        G4ThreeVector(0., 0., +8.0*mm), // centre à z = 8 mm
+                        logicScorePlane2,
+                        "physScorePlane2",
+                        logicEnveloppe,   // parent = enveloppe
+                        false,
+                        0,
+                        true);
+
+        // Même couleur rouge opaque que le plan de scoring
+        auto vis2 = new G4VisAttributes(G4Colour(1.,0.,0.,1.0)); // rouge opaque
+        vis2->SetForceSolid(true);
+        logicScorePlane2->SetVisAttributes(vis2);
 
         // Cube de conversion
         // Materiau : H20
@@ -603,9 +628,9 @@ G4VPhysicalVolume *DetectorConstruction::Construct()
 
         {
         G4cout << "\n[GEOM][ECHO]" << G4endl;
-        // Plan
+        // Plan à z = +6 mm
                 if (auto* box = dynamic_cast<G4Box*>(solidScorePlane)) {
-                        const G4double zPlaneCenter = (+6.0*cm) - box->GetZHalfLength(); // hz - tPlane/2
+                        const G4double zPlaneCenter = 6.0*mm;
                         G4cout << "[GEOM] logicScorePlane center z = " << zPlaneCenter/mm << " mm"
                         << ", thickness = " << 2.0*box->GetZHalfLength()/um << " µm" << G4endl;
                         }
@@ -622,7 +647,7 @@ G4VPhysicalVolume *DetectorConstruction::Construct()
                                 << " mm, entry z = " << zCubeEntry/mm << " mm" << G4endl;
                                 G4cout << "[GEOM] Water sphere center z = " << zSphereCenter/mm << " mm" << G4endl;
                                 G4cout << "[GEOM] Distances: (plane→cube_entry) = "
-                                << (zCubeEntry - (+6.0*cm - (1.0*um)/2))/mm << " mm"
+                                << (zCubeEntry - 6.0*mm)/mm << " mm"
                                 << ", (cube_entry→sphere_center) = " << (zSphereCenter - zCubeEntry)/mm << " mm" << G4endl;
                                 G4cout << "[GEOM] Envelope: z ∈ [-60, +60] mm" << G4endl;
         }

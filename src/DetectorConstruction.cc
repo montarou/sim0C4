@@ -21,6 +21,8 @@
 
 #include "SphereSurfaceSD.hh"
 #include "SurfaceSpectrumSD.hh"
+#include "ScorePlane2SD.hh"
+#include "ScorePlane3SD.hh"
 
 #include "G4AnalysisManager.hh"
 #include "G4UserLimits.hh"
@@ -28,6 +30,7 @@
 #include "G4LogicalVolumeStore.hh"
 #include "G4Material.hh"
 #include <set>
+#include <string>
 
 // NOUVEAU : Pour accéder au solide et calculer la bounding box
 #include "G4VSolid.hh"
@@ -206,9 +209,9 @@ void DetectorConstruction::ConstructGDML()
         G4GDMLParser parser;
 
         // --- Enveloppe cubique centrée en (0,0,0), matériau : air ---
-        const G4double hx = 20.0*cm;   // demi-dimension X
-        const G4double hy = 20.0*cm;   // demi-dimension Y
-        const G4double hz =  6.0*cm;   // demi-dimension Z
+        const G4double hx = 5.0*cm;    // demi-dimension X = 50 mm
+        const G4double hy = 5.0*cm;    // demi-dimension Y = 50 mm
+        const G4double hz = 6.0*cm;    // demi-dimension Z = 60 mm
 
         auto solidEnveloppe  = new G4Box("solidEnveloppeGDML", hx, hy, hz);
         auto logicEnveloppe  = new G4LogicalVolume(solidEnveloppe, MyAir, "logicEnveloppeGDML");
@@ -216,13 +219,13 @@ void DetectorConstruction::ConstructGDML()
                           logicWorld,false,0,true);
 
         // Couleur pour visualisation
-        G4VisAttributes* visAttrEnveloppe = new G4VisAttributes(G4Colour(0, 1, 0, 0.5)); // vert très transparent
+        G4VisAttributes* visAttrEnveloppe = new G4VisAttributes(G4Colour(1, 1, 0, 0.1)); // jaune très transparent
         visAttrEnveloppe->SetVisibility(true);
         visAttrEnveloppe->SetForceSolid(true);
         logicEnveloppe->SetVisAttributes(visAttrEnveloppe);
 
 
-        // Plan de scoring sur la face à z = +6 cm de l'enveloppe ---
+        // Plan de scoring à z = +2 mm (juste après le porte collimateur)
 
         // épaisseur ultra-fine du plan (à ajuster si nécessaire)
         const G4double tPlane = 1.0*um;
@@ -231,9 +234,9 @@ void DetectorConstruction::ConstructGDML()
         solidScorePlane = new G4Box("solidScorePlane", hx, hy, tPlane/2.0);
         logicScorePlane = new G4LogicalVolume(solidScorePlane, MyAir, "logicScorePlane");
 
-        // Placement : collé à la face +Z, côté intérieur de l'enveloppe
+        // Placement à z = +18 mm
         physScorePlane = new G4PVPlacement(0,
-                        G4ThreeVector(0., 0., +hz - tPlane/2.0), // centre du plan
+                        G4ThreeVector(0., 0., +18.0*mm), // centre du plan
                         logicScorePlane,
                         "physScorePlane",
                         logicEnveloppe,   // parent = enveloppe
@@ -241,9 +244,63 @@ void DetectorConstruction::ConstructGDML()
                         0,
                         true);
 
-        auto vis = new G4VisAttributes(G4Colour(1.,0.,0.,0.4)); // rouge translucide
+        auto vis = new G4VisAttributes(G4Colour(1.,0.,0.,1.0)); // rouge opaque
         vis->SetForceSolid(true);
         logicScorePlane->SetVisAttributes(vis);
+
+        // -------------------------------------------------------------------
+        // Plan de comptage supplémentaire à z = +10 mm apres le premier plan
+        // Parallélépipède : demi-dimensions x=5cm, y=5cm, z=1mm
+        // -------------------------------------------------------------------
+        const G4double hxPlane2 = 5.0*cm;   // demi-dimension X = 50 mm
+        const G4double hyPlane2 = 5.0*cm;   // demi-dimension Y = 50 mm
+        const G4double hzPlane2 = 0.5*mm;   // demi-dimension Z = 0.5 mm
+
+        G4Box* solidScorePlane2 = new G4Box("solidScorePlane2", hxPlane2, hyPlane2, hzPlane2);
+        G4LogicalVolume* logicScorePlane2 = new G4LogicalVolume(solidScorePlane2, MyAir, "logicScorePlane2");
+
+        new G4PVPlacement(0,
+                        G4ThreeVector(0., 0., +28.0*mm), // centre à z = 8 mm
+                        logicScorePlane2,
+                        "physScorePlane2",
+                        logicEnveloppe,   // parent = enveloppe
+                        false,
+                        0,
+                        true);
+
+        // Même couleur rouge opaque que le plan de scoring
+        auto vis2 = new G4VisAttributes(G4Colour(1.,0.,0.,1.0)); // rouge opaque
+        vis2->SetForceSolid(true);
+        logicScorePlane2->SetVisAttributes(vis2);
+
+
+        // -------------------------------------------------------------------
+        // Plans de comptage supplémentaires à z = 2cm, 4cm, 6cm, 8cm, 10cm apres le premier plan
+        // Mêmes dimensions : demi-x=5cm, demi-y=5cm, demi-z=0.5mm
+        // Note : les plans à cm, cm et 1cm dépassent l'enveloppe (±60mm)
+        //        donc ils sont placés dans logicWorld
+        // -------------------------------------------------------------------
+        
+        // Plan à z = 2 cm apres le premier plan de scoring (dans enveloppe)
+        G4Box* solidScorePlane3 = new G4Box("solidScorePlane3", hxPlane2, hyPlane2, hzPlane2);
+        G4LogicalVolume* logicScorePlane3 = new G4LogicalVolume(solidScorePlane3, MyAir, "logicScorePlane3");
+        new G4PVPlacement(0, G4ThreeVector(0., 0., +38.0*mm), logicScorePlane3,
+                          "physScorePlane3", logicEnveloppe, false, 0, true);
+        logicScorePlane3->SetVisAttributes(vis2);
+
+        // Plan à z = 5 cm apres le premier plan de scoring (hors de enveloppe)
+        G4Box* solidScorePlane4 = new G4Box("solidScorePlane4", hxPlane2, hyPlane2, hzPlane2);
+        G4LogicalVolume* logicScorePlane4 = new G4LogicalVolume(solidScorePlane4, MyAir, "logicScorePlane4");
+        new G4PVPlacement(0, G4ThreeVector(0., 0., +68*mm), logicScorePlane4,
+                          "physScorePlane4", logicWorld, false, 0, true);
+        logicScorePlane4->SetVisAttributes(vis2);
+
+        // Plan à z = 10 cm apres le premier plan de scoring (hors de enveloppe)
+        G4Box* solidScorePlane5 = new G4Box("solidScorePlane5", hxPlane2, hyPlane2, hzPlane2);
+        G4LogicalVolume* logicScorePlane5 = new G4LogicalVolume(solidScorePlane5, MyAir, "logicScorePlane5");
+        new G4PVPlacement(0, G4ThreeVector(0., 0., +118*mm), logicScorePlane5,
+                          "physScorePlane5", logicWorld, false, 0, true);
+        logicScorePlane5->SetVisAttributes(vis2);
 
         // Cube de conversion
         // Materiau : H20
@@ -275,7 +332,7 @@ void DetectorConstruction::ConstructGDML()
         //auto analysisManager = G4AnalysisManager::Instance();
 
         // Couleur pour visualisation
-        G4VisAttributes* visAttr2 = new G4VisAttributes(G4Colour(1, 1, 0, 0.8));
+        G4VisAttributes* visAttr2 = new G4VisAttributes(G4Colour(0, 0, 1, 0.1));
         visAttr2->SetVisibility(true);
         visAttr2->SetForceSolid(true);
         logicWaterCube->SetVisAttributes(visAttr2);
@@ -303,10 +360,14 @@ void DetectorConstruction::ConstructGDML()
 
 
         // Couleur pour visualisation
-        G4VisAttributes* visAttr3 = new G4VisAttributes(G4Colour(1, 1, 0, 0.8));
+        G4VisAttributes* visAttr3 = new G4VisAttributes(G4Colour(0, 1, 0, 0.8));
         visAttr3->SetVisibility(true);
         visAttr3->SetForceSolid(true);
         logicsphereWater->SetVisAttributes(visAttr3);
+
+
+
+
 
         // MiniX-EnveloppeTubeX-StainlessSteel304
         // Récupération du volume logique d'intérêt (MiniX-EnveloppeTubeX-StainlessSteel304)
@@ -322,15 +383,25 @@ void DetectorConstruction::ConstructGDML()
         new G4PVPlacement(nullptr, pos4, logicCollimator_2, "MiniX-EnveloppeTubeX-StainlessSteel304", logicEnveloppe, false, 0, true);
 
         // Couleur pour visualisation
-        G4VisAttributes* visAttr4 = new G4VisAttributes(G4Colour(0, 0, 1, 0.3));
+        G4VisAttributes* visAttr4 = new G4VisAttributes(G4Colour(0, 0, 1, 1.0));
         visAttr4->SetVisibility(true);
         visAttr4->SetForceSolid(true);
         logicCollimator_2->SetVisAttributes(visAttr4);
 
-        /*
+
+
+
+
+
+
+
+
+
+
+
         // MiniX-CollimateurSubAluminium-Aluminium
         // Récupération du volume logique d'intérêt (MiniX-CollimateurSubAluminium-Aluminium)
-        parser.Read("MiniX-CollimateurSubAluminium-Aluminium.gdml", false); // false -> pour ne pas valider le schema
+        parser.Read("MiniX-CollimateurSubAluminium-Aluminium_1mm.gdml", false); // false -> pour ne pas valider le schema
         G4LogicalVolume* logicCollimator_1 = parser.GetVolume("MiniX-CollimateurSubAluminium-Aluminium");
         if (!logicCollimator_1) {
                 G4Exception("MyDetectorConstruction::ConstructGDML", "GDML01", FatalException,
@@ -341,14 +412,28 @@ void DetectorConstruction::ConstructGDML()
         new G4PVPlacement(nullptr, pos4, logicCollimator_1, "MiniX-CollimateurSubAluminium-Aluminium", logicWorld, false, 0, true);
 
         // Couleur pour visualisation
-        G4VisAttributes* visAttr5 = new G4VisAttributes(G4Colour(1, 1, 1, 0.3));
+        G4VisAttributes* visAttr5 = new G4VisAttributes(G4Colour(1, 1, 1, 1.0));
         visAttr5->SetVisibility(true);
         visAttr5->SetForceSolid(true);
         logicCollimator_1->SetVisAttributes(visAttr5);
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
         // MiniX-CollimateurSubLaiton-Brass
         // Récupération du volume logique d'intérêt (MiniX-CollimateurSubLaiton-Brass)
-        parser.Read("MiniX-CollimateurSubLaiton-Brass.gdml", false); // false -> pour ne pas valider le schema
+        parser.Read("MiniX-CollimateurSubLaiton-Brass_1mm.gdml", false); // false -> pour ne pas valider le schema
         G4LogicalVolume* logicCollimator_3 = parser.GetVolume("MiniX-CollimateurSubLaiton-Brass");
         if (!logicCollimator_3) {
                 G4Exception("MyDetectorConstruction::ConstructGDML", "GDML01", FatalException,
@@ -359,10 +444,20 @@ void DetectorConstruction::ConstructGDML()
         new G4PVPlacement(nullptr, pos4, logicCollimator_3, "MiniX-CollimateurSubLaiton-Brass", logicWorld, false, 0, true);
 
         // Couleur pour visualisation
-        G4VisAttributes* visAttr6 = new G4VisAttributes(G4Colour(1, 1, 1, 0.3));
+        G4VisAttributes* visAttr6 = new G4VisAttributes(G4Colour(1, 1, 1, 1.0));
         visAttr6->SetVisibility(true);
         visAttr6->SetForceSolid(true);
         logicCollimator_3->SetVisAttributes(visAttr6);
+
+
+
+
+
+
+
+
+
+
 
         // MiniX-PorteCollimateur-StainlessSteel304
         // Récupération du volume logique d'intérêt ()
@@ -377,11 +472,22 @@ void DetectorConstruction::ConstructGDML()
         new G4PVPlacement(nullptr, pos4, logicCollimator_4, "MiniX-PorteCollimateur-StainlessSteel304", logicWorld, false, 0, true);
 
         // Couleur pour visualisation
-        G4VisAttributes* visAttr7 = new G4VisAttributes(G4Colour(0, 1, 0, 0.3));
+        G4VisAttributes* visAttr7 = new G4VisAttributes(G4Colour(0, 1, 0, 1.));
         visAttr7->SetVisibility(true);
         visAttr7->SetForceSolid(true);
         logicCollimator_4->SetVisAttributes(visAttr7);
-        */
+
+
+
+
+
+
+
+
+
+
+
+
 
         // MiniX-TubeXAlumine-DialuminiumTrioxide
         // Récupération du volume logique d'intérêt (MiniX-TubeXAlumine-DialuminiumTrioxide)
@@ -396,10 +502,17 @@ void DetectorConstruction::ConstructGDML()
         new G4PVPlacement(nullptr, pos4, logicCollimator_5, "MiniX-TubeXAlumine-DialuminiumTrioxide", logicEnveloppe, false, 0, true);
 
         // Couleur pour visualisation
-        G4VisAttributes* visAttr8 = new G4VisAttributes(G4Colour(1, 1, 1, 0.3));
+        G4VisAttributes* visAttr8 = new G4VisAttributes(G4Colour(1, 1, 1, 0.));
         visAttr8->SetVisibility(true);
         visAttr8->SetForceSolid(true);
         logicCollimator_5->SetVisAttributes(visAttr8);
+
+
+
+
+
+
+
 
 
         // =====================================================
@@ -419,7 +532,7 @@ void DetectorConstruction::ConstructGDML()
                                        logicEnveloppe, false, 0, true);
 
         // Couleur pour visualisation (orange pour bien distinguer la source)
-        G4VisAttributes* visAttr9 = new G4VisAttributes(G4Colour(1.0, 0.5, 0.0, 0.8));
+        G4VisAttributes* visAttr9 = new G4VisAttributes(G4Colour(1.0, 0.5, 0.0, 1.0));
         visAttr9->SetVisibility(true);
         visAttr9->SetForceSolid(true);
         fLogicAnode->SetVisAttributes(visAttr9);
@@ -438,6 +551,13 @@ void DetectorConstruction::ConstructGDML()
         G4cout << "  Z : [" << zMin/mm << ", " << zMax/mm << "] mm" << G4endl;
         G4cout << "========================================================\n" << G4endl;
 
+
+
+
+
+
+
+
         // MiniX-TubeXContenuVideAnode_FenetreSortie-Vacuum
         // Récupération du volume logique d'intérêt (MiniX-TubeXContenuVideAnode_FenetreSortie-Vacuum)
         parser.Read("MiniX-TubeXContenuVideAnode_FenetreSortie-Vacuum.gdml", false); // false -> pour ne pas valider le schema
@@ -451,10 +571,18 @@ void DetectorConstruction::ConstructGDML()
         new G4PVPlacement(nullptr, pos4, logicCollimator_7, "MiniX-TubeXContenuVideAnode_FenetreSortie-Vacuum", logicEnveloppe, false, 0, true);
 
         // Couleur pour visualisation
-        G4VisAttributes* visAttr10 = new G4VisAttributes(G4Colour(1, 1, 1, 0.3));
+        G4VisAttributes* visAttr10 = new G4VisAttributes(G4Colour(1, 1, 1, 0.));
         visAttr10->SetVisibility(true);
         visAttr10->SetForceSolid(true);
         logicCollimator_7->SetVisAttributes(visAttr10);
+
+
+
+
+
+
+
+
 
         // MiniX-TubeXContenuVideCathode_Anode-Vacuum
         // Récupération du volume logique d'intérêt (MiniX-TubeXContenuVideCathode_Anode-Vacuum)
@@ -469,10 +597,21 @@ void DetectorConstruction::ConstructGDML()
         new G4PVPlacement(nullptr, pos4, logicCollimator_8, "MiniX-TubeXContenuVideCathode_Anode-Vacuum", logicEnveloppe, false, 0, true);
 
         // Couleur pour visualisation
-        G4VisAttributes* visAttr11 = new G4VisAttributes(G4Colour(1, 1, 1, 0.3));
+        G4VisAttributes* visAttr11 = new G4VisAttributes(G4Colour(1, 1, 1, 0.));
         visAttr11->SetVisibility(true);
         visAttr11->SetForceSolid(true);
         logicCollimator_8->SetVisAttributes(visAttr11);
+
+
+
+
+
+
+
+
+
+
+
 
         // MiniX-TubeXFenetreBeryllium-Beryllium
         // Récupération du volume logique d'intérêt (MiniX-TubeXFenetreBeryllium-Beryllium)
@@ -487,7 +626,7 @@ void DetectorConstruction::ConstructGDML()
         new G4PVPlacement(nullptr, pos4, logicCollimator_9, "MiniX-TubeXFenetreBeryllium-Beryllium", logicEnveloppe, false, 0, true);
 
         // Couleur pour visualisation
-        G4VisAttributes* visAttr12 = new G4VisAttributes(G4Colour(1, 0, 0, 0.5));
+        G4VisAttributes* visAttr12 = new G4VisAttributes(G4Colour(1, 1, 0, 0.0));
         visAttr12->SetVisibility(true);
         visAttr12->SetForceSolid(true);
         logicCollimator_9->SetVisAttributes(visAttr12);
@@ -603,9 +742,9 @@ G4VPhysicalVolume *DetectorConstruction::Construct()
 
         {
         G4cout << "\n[GEOM][ECHO]" << G4endl;
-        // Plan
+        // Plan à z = +6 mm
                 if (auto* box = dynamic_cast<G4Box*>(solidScorePlane)) {
-                        const G4double zPlaneCenter = (+6.0*cm) - box->GetZHalfLength(); // hz - tPlane/2
+                        const G4double zPlaneCenter = 6.0*mm;
                         G4cout << "[GEOM] logicScorePlane center z = " << zPlaneCenter/mm << " mm"
                         << ", thickness = " << 2.0*box->GetZHalfLength()/um << " µm" << G4endl;
                         }
@@ -622,7 +761,7 @@ G4VPhysicalVolume *DetectorConstruction::Construct()
                                 << " mm, entry z = " << zCubeEntry/mm << " mm" << G4endl;
                                 G4cout << "[GEOM] Water sphere center z = " << zSphereCenter/mm << " mm" << G4endl;
                                 G4cout << "[GEOM] Distances: (plane→cube_entry) = "
-                                << (zCubeEntry - (+6.0*cm - (1.0*um)/2))/mm << " mm"
+                                << (zCubeEntry - 6.0*mm)/mm << " mm"
                                 << ", (cube_entry→sphere_center) = " << (zSphereCenter - zCubeEntry)/mm << " mm" << G4endl;
                                 G4cout << "[GEOM] Envelope: z ∈ [-60, +60] mm" << G4endl;
         }
@@ -711,6 +850,92 @@ void DetectorConstruction::ConstructSDandField()
         else G4cout << "[WARN] logicScorePlane nul : SpecSD non attaché." << G4endl;
         } else {
                 G4cout << "[ERROR] logicScorePlane nul : SD plan non attaché." << G4endl;
+        }
+
+        // =====================================================
+        // SD pour le plan de comptage ScorePlane2 (z = 8 mm)
+        // =====================================================
+        extern int GetScorePlane2NtupleId();
+        
+        auto* scorePlane2SD = new ScorePlane2SD("ScorePlane2SD");
+        sdManager->AddNewDetector(scorePlane2SD);
+        
+        // Connecter au ntuple
+        const int sp2id = GetScorePlane2NtupleId();
+        if (sp2id >= 0) {
+                scorePlane2SD->SetNtupleId(sp2id);
+                G4cout << "[ANALYSIS] ScorePlane2SD ntupleId preset at construction: " << sp2id << G4endl;
+        } else {
+                G4cout << "[ANALYSIS] ScorePlane2_passages ntupleId not ready at construction (id=" << sp2id
+                       << ") — will be set at BeginOfRunAction." << G4endl;
+        }
+        
+        // Attacher au volume logique ScorePlane2
+        auto* lvScorePlane2 = G4LogicalVolumeStore::GetInstance()->GetVolume("logicScorePlane2", /*verbose=*/false);
+        if (lvScorePlane2) {
+                lvScorePlane2->SetSensitiveDetector(scorePlane2SD);
+                G4cout << "[SD] Attached ScorePlane2SD to " << lvScorePlane2->GetName() << G4endl;
+                
+                // Limite de pas pour ne pas "sauter" le volume
+                if (!lvScorePlane2->GetUserLimits()) {
+                        lvScorePlane2->SetUserLimits(new G4UserLimits(0.1*mm));
+                }
+        } else {
+                G4cout << "[ERROR] LV 'logicScorePlane2' not found in LogicalVolumeStore!" << G4endl;
+        }
+
+        // =====================================================
+        // SD pour le plan de comptage ScorePlane3 (z = 10 mm)
+        // =====================================================
+        extern int GetScorePlane3NtupleId();
+        
+        auto* scorePlane3SD = new ScorePlane3SD("ScorePlane3SD");
+        sdManager->AddNewDetector(scorePlane3SD);
+        
+        // Connecter au ntuple
+        const int sp3id = GetScorePlane3NtupleId();
+        if (sp3id >= 0) {
+                scorePlane3SD->SetNtupleId(sp3id);
+                G4cout << "[ANALYSIS] ScorePlane3SD ntupleId preset at construction: " << sp3id << G4endl;
+        } else {
+                G4cout << "[ANALYSIS] ScorePlane3_passages ntupleId not ready at construction (id=" << sp3id
+                       << ") — will be set at BeginOfRunAction." << G4endl;
+        }
+        
+        // Attacher au volume logique ScorePlane3
+        auto* lvScorePlane3 = G4LogicalVolumeStore::GetInstance()->GetVolume("logicScorePlane3", /*verbose=*/false);
+        if (lvScorePlane3) {
+                lvScorePlane3->SetSensitiveDetector(scorePlane3SD);
+                G4cout << "[SD] Attached ScorePlane3SD to " << lvScorePlane3->GetName() << G4endl;
+                
+                // Limite de pas pour ne pas "sauter" le volume
+                if (!lvScorePlane3->GetUserLimits()) {
+                        lvScorePlane3->SetUserLimits(new G4UserLimits(0.1*mm));
+                }
+        } else {
+                G4cout << "[ERROR] LV 'logicScorePlane3' not found in LogicalVolumeStore!" << G4endl;
+        }
+
+        // =====================================================
+        // Limites de step pour les plans de comptage 4 à 8
+        // =====================================================
+        const G4double maxStepPlanes = 0.1*mm;  // Step max = 0.1 mm
+        
+        auto* lvStore = G4LogicalVolumeStore::GetInstance();
+        
+        for (int i = 4; i <= 8; ++i) {
+                G4String lvName = "logicScorePlane" + std::to_string(i);
+                auto* lv = lvStore->GetVolume(lvName, false);
+                if (lv) {
+                        if (!lv->GetUserLimits()) {
+                                lv->SetUserLimits(new G4UserLimits(maxStepPlanes));
+                        } else {
+                                lv->GetUserLimits()->SetMaxAllowedStep(maxStepPlanes);
+                        }
+                        G4cout << "[STEP] Max step in " << lvName << " = " << maxStepPlanes/mm << " mm" << G4endl;
+                } else {
+                        G4cout << "[WARN] LV '" << lvName << "' not found - step limit not applied" << G4endl;
+                }
         }
 
 }

@@ -6,16 +6,24 @@
 
 #include "G4SDManager.hh"
 #include "SurfaceSpectrumSD.hh"
+#include "ScorePlane2SD.hh"
+#include "ScorePlane3SD.hh"
 #include "G4Run.hh"
 
 namespace {
     // ID du ntuple "plane_passages" : accessible via GetPlanePassageNtupleId()
     int g_planePassageNtupleId = -1;
+    // ID du ntuple "ScorePlane2_passages" : accessible via GetScorePlane2NtupleId()
+    int g_scorePlane2NtupleId = -1;
+    // ID du ntuple "ScorePlane3_passages" : accessible via GetScorePlane3NtupleId()
+    int g_scorePlane3NtupleId = -1;
 }
 
 // >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
 // Définition manquante (ajoutée) : évite l'undefined reference au linkage
 int GetPlanePassageNtupleId() { return g_planePassageNtupleId; }
+int GetScorePlane2NtupleId() { return g_scorePlane2NtupleId; }
+int GetScorePlane3NtupleId() { return g_scorePlane3NtupleId; }
 // <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
 
 void SetupAnalysis()
@@ -76,25 +84,73 @@ void SetupAnalysis()
     analysisManager->CreateNtupleSColumn("MostCommonParticle");  // nom le plus fréquent
     analysisManager->FinishNtuple();
 
-    // Ntuple des passages plan +Z
-    // Colonnes : x_mm, y_mm, z_mm, ekin_keV, pdg, name
+    // Ntuple des passages plan +Z (ScorePlane à z = 6 mm)
+    // Colonnes : x_mm, y_mm, z_mm, ekin_keV, pdg, name, trackID, parentID, creator_process
     g_planePassageNtupleId = analysisManager->CreateNtuple("plane_passages", "Traversées +Z du plan mince");
-    analysisManager->CreateNtupleDColumn(g_planePassageNtupleId, "x_mm");
-    analysisManager->CreateNtupleDColumn(g_planePassageNtupleId, "y_mm");
-    analysisManager->CreateNtupleDColumn(g_planePassageNtupleId, "z_mm");
-    analysisManager->CreateNtupleDColumn(g_planePassageNtupleId, "ekin_keV");
-    analysisManager->CreateNtupleIColumn(g_planePassageNtupleId, "pdg");
-    analysisManager->CreateNtupleSColumn(g_planePassageNtupleId, "name");
+    analysisManager->CreateNtupleDColumn(g_planePassageNtupleId, "x_mm");            // 0
+    analysisManager->CreateNtupleDColumn(g_planePassageNtupleId, "y_mm");            // 1
+    analysisManager->CreateNtupleDColumn(g_planePassageNtupleId, "z_mm");            // 2
+    analysisManager->CreateNtupleDColumn(g_planePassageNtupleId, "ekin_keV");        // 3
+    analysisManager->CreateNtupleIColumn(g_planePassageNtupleId, "pdg");             // 4
+    analysisManager->CreateNtupleSColumn(g_planePassageNtupleId, "name");            // 5
+    analysisManager->CreateNtupleIColumn(g_planePassageNtupleId, "trackID");         // 6
+    analysisManager->CreateNtupleIColumn(g_planePassageNtupleId, "parentID");        // 7
+    analysisManager->CreateNtupleSColumn(g_planePassageNtupleId, "creator_process"); // 8
     analysisManager->FinishNtuple(g_planePassageNtupleId);
 
+    // ==================== Ntuple ScorePlane2 ====================
+    // Ntuple pour le plan de comptage ScorePlane2 (z = 8 mm)
+    // Colonnes : pdg, name, is_secondary, x_mm, y_mm, ekin_keV, trackID, parentID, creator_process
+    g_scorePlane2NtupleId = analysisManager->CreateNtuple("ScorePlane2_passages", 
+        "Traversées +Z du plan ScorePlane2");
+    analysisManager->CreateNtupleIColumn(g_scorePlane2NtupleId, "pdg");           // 0: Code PDG
+    analysisManager->CreateNtupleSColumn(g_scorePlane2NtupleId, "name");          // 1: Nom particule
+    analysisManager->CreateNtupleIColumn(g_scorePlane2NtupleId, "is_secondary");  // 2: 0=primaire, 1=secondaire
+    analysisManager->CreateNtupleDColumn(g_scorePlane2NtupleId, "x_mm");          // 3: Position X (mm)
+    analysisManager->CreateNtupleDColumn(g_scorePlane2NtupleId, "y_mm");          // 4: Position Y (mm)
+    analysisManager->CreateNtupleDColumn(g_scorePlane2NtupleId, "ekin_keV");      // 5: Énergie cinétique (keV)
+    analysisManager->CreateNtupleIColumn(g_scorePlane2NtupleId, "trackID");       // 6: TrackID
+    analysisManager->CreateNtupleIColumn(g_scorePlane2NtupleId, "parentID");      // 7: ParentID
+    analysisManager->CreateNtupleSColumn(g_scorePlane2NtupleId, "creator_process"); // 8: Processus créateur
+    analysisManager->FinishNtuple(g_scorePlane2NtupleId);
+
+    // ==================== Ntuple ScorePlane3 ====================
+    // Ntuple pour le plan de comptage ScorePlane3 (z = 10 mm)
+    // Colonnes : pdg, name, is_secondary, x_mm, y_mm, ekin_keV, trackID, parentID, creator_process
+    g_scorePlane3NtupleId = analysisManager->CreateNtuple("ScorePlane3_passages", 
+        "Traversées +Z du plan ScorePlane3");
+    analysisManager->CreateNtupleIColumn(g_scorePlane3NtupleId, "pdg");             // 0: Code PDG
+    analysisManager->CreateNtupleSColumn(g_scorePlane3NtupleId, "name");            // 1: Nom particule
+    analysisManager->CreateNtupleIColumn(g_scorePlane3NtupleId, "is_secondary");    // 2: 0=primaire, 1=secondaire
+    analysisManager->CreateNtupleDColumn(g_scorePlane3NtupleId, "x_mm");            // 3: Position X (mm)
+    analysisManager->CreateNtupleDColumn(g_scorePlane3NtupleId, "y_mm");            // 4: Position Y (mm)
+    analysisManager->CreateNtupleDColumn(g_scorePlane3NtupleId, "ekin_keV");        // 5: Énergie cinétique (keV)
+    analysisManager->CreateNtupleIColumn(g_scorePlane3NtupleId, "trackID");         // 6: TrackID
+    analysisManager->CreateNtupleIColumn(g_scorePlane3NtupleId, "parentID");        // 7: ParentID
+    analysisManager->CreateNtupleSColumn(g_scorePlane3NtupleId, "creator_process"); // 8: Processus créateur
+    analysisManager->FinishNtuple(g_scorePlane3NtupleId);
 
     //  Raccorder l'ID au SD spectral (maintenant défini)
     if (auto* sd = dynamic_cast<SurfaceSpectrumSD*>(
         G4SDManager::GetSDMpointer()->FindSensitiveDetector("SpecSD", /*warning=*/false))) {
         sd->Reset();
-    sd->SetPassageNtupleId(g_planePassageNtupleId);
-    // (L'aire [cm^2] est réglée côté DetectorConstruction via specSD->SetArea_cm2(...))
-        }
+        sd->SetPassageNtupleId(g_planePassageNtupleId);
+        // (L'aire [cm^2] est réglée côté DetectorConstruction via specSD->SetArea_cm2(...))
+    }
+
+    //  Raccorder l'ID au SD ScorePlane2 (si défini)
+    if (auto* sd2 = dynamic_cast<ScorePlane2SD*>(
+        G4SDManager::GetSDMpointer()->FindSensitiveDetector("ScorePlane2SD", /*warning=*/false))) {
+        sd2->SetNtupleId(g_scorePlane2NtupleId);
+        G4cout << "[SetupAnalysis] ScorePlane2SD connecté au ntuple id=" << g_scorePlane2NtupleId << G4endl;
+    }
+
+    //  Raccorder l'ID au SD ScorePlane3 (si défini)
+    if (auto* sd3 = dynamic_cast<ScorePlane3SD*>(
+        G4SDManager::GetSDMpointer()->FindSensitiveDetector("ScorePlane3SD", /*warning=*/false))) {
+        sd3->SetNtupleId(g_scorePlane3NtupleId);
+        G4cout << "[SetupAnalysis] ScorePlane3SD connecté au ntuple id=" << g_scorePlane3NtupleId << G4endl;
+    }
 }
 
 void FinalizeAnalysis()
@@ -106,4 +162,3 @@ void FinalizeAnalysis()
     man->CloseFile(false); // false = pratique en mode interactif
     #endif
 }
-

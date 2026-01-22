@@ -1,0 +1,7 @@
+Version avec ajout du remplissage du ScorePlane2
+On ajoute un autre ntuple pour le plan de comptage ScorePlane2.
+- Les variables sont le code pdg de chaque particule par evenement qui traverse ce plan de comptage dans le sens des z positifs,
+- un string pour le nom de la particule,
+- un entier pour indiquer si cette particule est un primaire (0) ou si la particule est issu d'une réaction (1),
+- le x et y dans le repère du plan de comptage du premier step dans ce volume,
+- son énergie a l'entrée dans le volume
