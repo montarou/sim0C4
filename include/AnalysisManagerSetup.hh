@@ -12,4 +12,24 @@ void FinalizeAnalysis();
 // Retourne -1 si non configuré.
 int GetPlanePassageNtupleId();
 
+// Exposer l'ID du ntuple "ScorePlane2_passages" créé dans SetupAnalysis
+// Retourne -1 si non configuré.
+int GetScorePlane2NtupleId();
+
+// Exposer l'ID du ntuple "ScorePlane3_passages" créé dans SetupAnalysis
+// Retourne -1 si non configuré.
+int GetScorePlane3NtupleId();
+
+// Exposer l'ID du ntuple "ScorePlane4_passages" créé dans SetupAnalysis
+// Retourne -1 si non configuré.
+int GetScorePlane4NtupleId();
+
+// Exposer l'ID du ntuple "ScorePlane5_passages" créé dans SetupAnalysis
+// Retourne -1 si non configuré.
+int GetScorePlane5NtupleId();
+
+// Exposer l'ID du ntuple "ScorePlane6_passages" créé dans SetupAnalysis
+// Retourne -1 si non configuré.
+int GetScorePlane6NtupleId();
+
 #endif

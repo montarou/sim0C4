@@ -25,6 +25,8 @@
 #include <algorithm>
 #include <cmath>
 #include <map>
+#include <set>
+#include <iomanip>
 
 // ============================================================================
 // [B] Compteurs globaux visibles depuis RunAction (pour le bilan de fin de run)
@@ -47,7 +49,15 @@ std::map<std::string,int> gLostByMat;
 #include "G4AutoLock.hh"
 namespace { G4Mutex gPlanePrimMutex = G4MUTEX_INITIALIZER; }
 namespace { G4Mutex gLossMapMutex   = G4MUTEX_INITIALIZER; }
+namespace { G4Mutex gStepTrackingMutex = G4MUTEX_INITIALIZER; }
 #endif
+
+// ==================== Step Tracking - Membres statiques ====================
+G4int SteppingAction::fTrackedEventsCount = 0;
+G4int SteppingAction::fMaxTrackedEvents = 10;
+std::set<G4int> SteppingAction::fTrackedEventIDs;
+std::set<G4int> SteppingAction::fTrackedTrackIDs;
+G4int SteppingAction::fCurrentEventID = -1;
 
 
 
@@ -87,6 +97,175 @@ SteppingAction::~SteppingAction()
     delete fSteppingMessenger;
 }
 
+// ==================== Step Tracking - Méthodes statiques ====================
+
+void SteppingAction::ResetTrackedParticlesCount()
+{
+    #ifdef G4MULTITHREADED
+    G4AutoLock lock(&gStepTrackingMutex);
+    #endif
+    fTrackedEventsCount = 0;
+    fTrackedEventIDs.clear();
+    fTrackedTrackIDs.clear();
+    fCurrentEventID = -1;
+    
+    G4cout << "\n"
+           << "========================================================================================================\n"
+           << "                         SUIVI STEP PAR STEP DES " << fMaxTrackedEvents << " PREMIERS EVENEMENTS\n"
+           << "========================================================================================================\n"
+           << std::setw(4)  << "Evt"
+           << std::setw(5)  << "Trk"
+           << std::setw(4)  << "Stp"
+           << std::setw(8)  << "Part"
+           << std::setw(4)  << "Sec"
+           << std::setw(10) << "Ekin(keV)"
+           << "  " << std::left << std::setw(22) << "PreVolume" << std::right
+           << std::setw(26) << "PrePos(mm)"
+           << "  " << std::left << std::setw(22) << "PostVolume" << std::right
+           << std::setw(26) << "PostPos(mm)"
+           << G4endl;
+    G4cout << std::string(138, '-') << G4endl;
+}
+
+G4int SteppingAction::GetTrackedParticlesCount()
+{
+    return fTrackedEventsCount;
+}
+
+void SteppingAction::SetMaxTrackedParticles(G4int n)
+{
+    fMaxTrackedEvents = n;
+}
+
+G4int SteppingAction::GetMaxTrackedParticles()
+{
+    return fMaxTrackedEvents;
+}
+
+G4bool SteppingAction::ShouldTrackParticle(const G4Track* track, G4int eventID)
+{
+    if (!track) return false;
+    
+    G4int trackID = track->GetTrackID();
+    G4int parentID = track->GetParentID();
+    
+    // Nouvel événement ?
+    if (eventID != fCurrentEventID) {
+        #ifdef G4MULTITHREADED
+        G4AutoLock lock(&gStepTrackingMutex);
+        #endif
+        
+        // Vérifier si on a déjà atteint le max d'événements
+        if (fTrackedEventsCount >= fMaxTrackedEvents) {
+            return false;
+        }
+        
+        // Vérifier si cet événement est déjà suivi
+        if (fTrackedEventIDs.find(eventID) == fTrackedEventIDs.end()) {
+            // Nouvel événement à suivre
+            fTrackedEventIDs.insert(eventID);
+            fTrackedEventsCount++;
+            fTrackedTrackIDs.clear();  // Reset les trackID pour ce nouvel événement
+            fCurrentEventID = eventID;
+            
+            G4cout << "\n>>> Evenement #" << eventID 
+                   << " (total suivi: " << fTrackedEventsCount << "/" << fMaxTrackedEvents << ") <<<\n" << G4endl;
+        } else {
+            fCurrentEventID = eventID;
+        }
+    }
+    
+    // Vérifier si cet événement est dans la liste des événements suivis
+    if (fTrackedEventIDs.find(eventID) == fTrackedEventIDs.end()) {
+        return false;
+    }
+    
+    // Si c'est une particule primaire (parentID == 0)
+    if (parentID == 0) {
+        if (fTrackedTrackIDs.find(trackID) == fTrackedTrackIDs.end()) {
+            #ifdef G4MULTITHREADED
+            G4AutoLock lock(&gStepTrackingMutex);
+            #endif
+            fTrackedTrackIDs.insert(trackID);
+        }
+        return true;
+    }
+    
+    // Si c'est une secondaire, suivre si parent est suivi
+    if (fTrackedTrackIDs.find(parentID) != fTrackedTrackIDs.end()) {
+        if (fTrackedTrackIDs.find(trackID) == fTrackedTrackIDs.end()) {
+            #ifdef G4MULTITHREADED
+            G4AutoLock lock(&gStepTrackingMutex);
+            #endif
+            fTrackedTrackIDs.insert(trackID);
+        }
+        return true;
+    }
+    
+    return false;
+}
+
+void SteppingAction::PrintStepInfo(const G4Step* step, G4int eventID)
+{
+    const G4Track* track = step->GetTrack();
+    const G4StepPoint* prePoint = step->GetPreStepPoint();
+    const G4StepPoint* postPoint = step->GetPostStepPoint();
+    
+    if (!track || !prePoint || !postPoint) return;
+    
+    G4int trackID = track->GetTrackID();
+    G4int parentID = track->GetParentID();
+    G4int stepNumber = track->GetCurrentStepNumber();
+    G4String particleName = track->GetDefinition()->GetParticleName();
+    G4int isSecondary = (parentID == 0) ? 0 : 1;
+    G4double ekin = prePoint->GetKineticEnergy() / CLHEP::keV;
+    
+    G4String preVolumeName = "OutOfWorld";
+    G4String postVolumeName = "OutOfWorld";
+    
+    if (prePoint->GetTouchableHandle()->GetVolume()) {
+        preVolumeName = prePoint->GetTouchableHandle()->GetVolume()->GetName();
+    }
+    if (postPoint->GetTouchableHandle()->GetVolume()) {
+        postVolumeName = postPoint->GetTouchableHandle()->GetVolume()->GetName();
+    }
+    
+    // Tronquer les noms de volumes longs (max 20 caractères)
+    const size_t maxVolNameLen = 20;
+    if (preVolumeName.length() > maxVolNameLen) {
+        preVolumeName = preVolumeName.substr(0, maxVolNameLen-2) + "..";
+    }
+    if (postVolumeName.length() > maxVolNameLen) {
+        postVolumeName = postVolumeName.substr(0, maxVolNameLen-2) + "..";
+    }
+    
+    // Tronquer le nom de particule si nécessaire
+    if (particleName.length() > 6) {
+        particleName = particleName.substr(0, 6);
+    }
+    
+    G4ThreeVector prePos = prePoint->GetPosition();
+    G4ThreeVector postPos = postPoint->GetPosition();
+    
+    std::ostringstream prePosStr, postPosStr;
+    prePosStr << std::fixed << std::setprecision(2) 
+              << "(" << prePos.x()/mm << "," << prePos.y()/mm << "," << prePos.z()/mm << ")";
+    postPosStr << std::fixed << std::setprecision(2) 
+               << "(" << postPos.x()/mm << "," << postPos.y()/mm << "," << postPos.z()/mm << ")";
+    
+    G4cout << std::setw(4)  << eventID
+           << std::setw(5)  << trackID
+           << std::setw(4)  << stepNumber
+           << std::setw(8)  << particleName
+           << std::setw(4)  << isSecondary
+           << std::setw(10) << std::fixed << std::setprecision(3) << ekin
+           << "  " << std::left << std::setw(20) << preVolumeName << std::right
+           << std::setw(26) << prePosStr.str()
+           << "  " << std::left << std::setw(20) << postVolumeName << std::right
+           << std::setw(26) << postPosStr.str()
+           << G4endl;
+}
+
 //  Cette fonction UserSteppingAction(const G4Step* step) est appelée à chaque
 //  step de chaque particule.
 void SteppingAction::UserSteppingAction(const G4Step *step)
@@ -97,6 +276,12 @@ void SteppingAction::UserSteppingAction(const G4Step *step)
     G4int eventID = G4EventManager::GetEventManager()->GetConstCurrentEvent()->GetEventID();
 
     auto track     = step->GetTrack();
+
+    // ==================== Step Tracking des 10 premiers événements ====================
+    if (track && ShouldTrackParticle(track, eventID)) {
+        PrintStepInfo(step, eventID);
+    }
+    // ==================== Fin Step Tracking ====================
 
     // Ajout du 15/07
     MyTrackInfo* trackInfo = static_cast<MyTrackInfo*>(track->GetUserInformation());
@@ -704,7 +889,7 @@ void SteppingAction::UserSteppingAction(const G4Step *step)
     if (track->GetTrackID() == 1 && track->GetCurrentStepNumber() == 1) {
         fEventAction->SetTrackInfo(trackInfo);
         if (fSteppingVerboseLevel == 1) {
-            G4cout<<"[DEBUG SteppingAction] 🔗 SetTrackInfo appelé pour le track primaire"<<G4endl;}}
+            G4cout<<"[DEBUG SteppingAction] SetTrackInfo (initial) pour track primaire"<<G4endl;}}
 
     // Tuer les particules sortant du cube vers l'extérieur
     // Arrêter les particules qui quittent définitivement le cube)
@@ -797,11 +982,25 @@ void SteppingAction::UserSteppingAction(const G4Step *step)
 
 
     // [TRACE] Fin de piste PRIMAIRE : process + matériau ===
+    // [FIX] Appel FINAL de SetTrackInfo pour capturer l'état des flags
+    //       HasEnteredCube() et HasEnteredSphere() à la fin du tracking
     do {
         if (track->GetParentID()!=0) break; // primaires uniquement
         const bool died     = (track->GetTrackStatus()==fStopAndKill);
         const bool outWorld = (postPoint->GetStepStatus()==fWorldBoundary);
         if (!(died || outWorld)) break;
+
+        // [FIX] Transmettre l'état FINAL du trackInfo à EventAction
+        // Maintenant HasEnteredCube() et HasEnteredSphere() reflètent
+        // si la particule est réellement entrée dans ces volumes
+        if (trackInfo && fEventAction) {
+            fEventAction->SetTrackInfo(trackInfo);
+            if (fSteppingVerboseLevel == 1) {
+                G4cout << "[DEBUG SteppingAction] SetTrackInfo (FINAL) - "
+                       << "cube=" << trackInfo->HasEnteredCube()
+                       << " sphere=" << trackInfo->HasEnteredSphere() << G4endl;
+            }
+        }
 
         const auto* proc = postPoint->GetProcessDefinedStep();
         const auto* pv   = postPoint->GetPhysicalVolume();
@@ -825,6 +1024,8 @@ void SteppingAction::UserSteppingAction(const G4Step *step)
             #endif
         } while(0);
 
+        // COMMENTÉ pour réduire la taille du fichier log
+        /*
         static int seen=0, maxPrint=60;
         if (seen < maxPrint) {
         const auto* rm = G4RunManager::GetRunManager();
@@ -846,6 +1047,7 @@ void SteppingAction::UserSteppingAction(const G4Step *step)
         << G4endl;
 
             }
+        */
     } while(0);
 
 }

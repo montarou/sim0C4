@@ -30,7 +30,7 @@ PrimaryGeneratorAction2::PrimaryGeneratorAction2(G4ParticleGun* gun)
   //solid angle
   //
   G4double alphaMin =  0*deg;      //alpha in [0,pi]
-  G4double alphaMax = 90*deg;
+  G4double alphaMax = 60*deg;      // cône de 60°
   fCosAlphaMin = std::cos(alphaMin);
   fCosAlphaMax = std::cos(alphaMax);
 
@@ -41,8 +41,8 @@ PrimaryGeneratorAction2::PrimaryGeneratorAction2(G4ParticleGun* gun)
   //
   InitFunction();
   
-  // NOUVEAU : Activer par défaut le mode source volumique
-  fUseVolumeSource = true;
+  // NOUVEAU : Désactiver le mode source volumique (source ponctuelle)
+  fUseVolumeSource = false;
   fAnodeInitialized = false;
 }
 
@@ -80,6 +80,12 @@ void PrimaryGeneratorAction2::InitializeAnodeVolume()
     detector->GetAnodeBoundingBox(fAnodeXmin, fAnodeXmax, 
                                    fAnodeYmin, fAnodeYmax, 
                                    fAnodeZmin, fAnodeZmax);
+    
+    // Restreindre X et Y à 0.5 mm (centré sur l'origine)
+    fAnodeXmin = -0.25*CLHEP::mm;
+    fAnodeXmax =  0.25*CLHEP::mm;
+    fAnodeYmin = -0.25*CLHEP::mm;
+    fAnodeYmax =  0.25*CLHEP::mm;
     
     G4cout << "\n========== INITIALISATION SOURCE VOLUMIQUE ==========" << G4endl;
     G4cout << "Solide de l'anode : " << fAnodeSolid->GetName() << G4endl;
@@ -151,7 +157,7 @@ void PrimaryGeneratorAction2::GeneratePrimaries(G4Event* anEvent)
 
   // Tirage d'un gamma
 
-  G4cout << "[Primary Generator DEBUG] case 2 fAction" << G4endl;
+  //G4cout << "[Primary Generator DEBUG] case 2 fAction" << G4endl;
 
   //G4ParticleDefinition* particle = G4ParticleTable::GetParticleTable()->FindParticle("geantino");
   G4ParticleDefinition* particle = G4ParticleTable::GetParticleTable()->FindParticle("gamma");
@@ -179,7 +185,7 @@ void PrimaryGeneratorAction2::GeneratePrimaries(G4Event* anEvent)
       // Mode source ponctuelle (ancien comportement)
       x0 = 0*mm;
       y0 = 0*mm;
-      z0 = -0.0005*mm;
+      z0 = 0.001*mm;  // z = +1 µm (juste après l'anode)
   }
   
   fParticleGun->SetParticlePosition(G4ThreeVector(x0, y0, z0));
@@ -230,21 +236,26 @@ void PrimaryGeneratorAction2::GeneratePrimaries(G4Event* anEvent)
   fParticleGun->SetParticleEnergy(energy);
 
   // LOG avant création du vertex (contrôle des valeurs réellement utilisées)
+  // COMMENTÉ pour réduire la taille du fichier log
+  /*
   {
     const auto eid = anEvent ? anEvent->GetEventID() : -1;
     G4cout << "[GEN] event=" << eid
+    << " mode=2"
     << " pos(mm)=(" << x0/mm << "," << y0/mm << "," << z0/mm << ")"
     << " dir=(" << ux << "," << uy << "," << uz << ")"
+    << " theta=" << alphaDeg << " deg"
     << " E=" << energy/keV << " keV";
     
-    // NOUVEAU : Indiquer le mode de source
+    // Indiquer le type de source
     if (fUseVolumeSource) {
-        G4cout << " [VOLUME SOURCE]";
+        G4cout << " [GAMMA SPECTRE - VOLUME]";
     } else {
-        G4cout << " [POINT SOURCE]";
+        G4cout << " [GAMMA SPECTRE - POINT]";
     }
     G4cout << G4endl;
   }
+  */
   // --- Création effective du vertex ---
   fParticleGun->GeneratePrimaryVertex(anEvent);
 

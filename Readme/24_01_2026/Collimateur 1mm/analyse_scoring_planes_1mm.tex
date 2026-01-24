@@ -1,0 +1,398 @@
+\documentclass[11pt,a4paper]{article}
+
+% Packages
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+% \usepackage[french]{babel}  % Décommenter si babel fonctionne
+\usepackage{amsmath,amssymb}
+\usepackage{bm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{siunitx}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{hyperref}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage{mdframed}
+
+% Configuration siunitx
+\sisetup{
+    locale = FR,
+    separate-uncertainty = true,
+    per-mode = symbol
+}
+
+\title{Analyse des distributions spatiales dans les plans de scoring\\
+\large Simulation Monte Carlo -- Collimateur 1 mm\\[0.5em]
+\normalsize 10 millions d'événements primaires}
+\author{Analyse automatique des résultats Geant4}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Ce document présente l'analyse des distributions spatiales des particules enregistrées dans six plans de scoring pour une simulation avec un \textbf{collimateur de 1 mm de diamètre}. Sur 10 millions de photons générés, seulement \num{8918} atteignent le premier plan de scoring, soit une transmission de 0.089\%. L'analyse révèle un faisceau extrêmement collimaté avec 99.99\% des particules dans un rayon de 3 mm au premier plan, et encore 47.8\% au dernier plan ($z = \SI{168}{mm}$). Ces résultats contrastent fortement avec la configuration à collimateur 4 mm et démontrent l'efficacité de la collimation fine.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+%======================================================================
+\section{Configuration de la simulation}
+%======================================================================
+
+\subsection{Paramètres généraux}
+
+\begin{table}[H]
+\centering
+\caption{Paramètres de la simulation}
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Paramètre} & \textbf{Valeur} \\
+\midrule
+Code de simulation & Geant4 11.03-patch-01 \\
+Liste physique & FTFP\_BERT \\
+Nombre d'événements primaires & \num{10000000} \\
+Diamètre du collimateur & \textbf{1 mm} \\
+Nombre de plans de scoring & 6 \\
+Acceptance des plans & $\pm\SI{25}{mm}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Position des plans de scoring}
+
+Les six plans de scoring sont positionnés perpendiculairement à l'axe $z$ aux positions suivantes :
+
+\begin{equation*}
+z_i \in \{18, 28, 38, 68, 118, 168\} \, \si{mm}
+\end{equation*}
+
+Un cercle de référence de rayon $r = \SI{3}{mm}$ est représenté sur les figures, correspondant à la projection de la sphère d'eau cible.
+
+%======================================================================
+\section{Statistiques globales}
+%======================================================================
+
+\subsection{Transmission à travers le collimateur}
+
+Le collimateur de 1 mm présente une transmission extrêmement sélective :
+
+\begin{equation*}
+\text{Transmission} = \frac{N_{\text{Plan 1}}}{N_{\text{primaires}}} = \frac{\num{8918}}{\num{10000000}} = 0.089\%
+\end{equation*}
+
+Cette valeur est environ \textbf{15 fois inférieure} à celle obtenue avec le collimateur de 4 mm ($\approx 1.4\%$), ce qui est cohérent avec le rapport des surfaces d'ouverture :
+
+\begin{equation*}
+\frac{S_{4\text{mm}}}{S_{1\text{mm}}} = \frac{\pi \times 2^2}{\pi \times 0.5^2} = 16
+\end{equation*}
+
+\subsection{Comptage des particules par plan}
+
+\begin{table}[H]
+\centering
+\caption{Statistiques des particules enregistrées dans chaque plan de scoring}
+\label{tab:stats}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Plan & Position $z$ & $N_{\text{total}}$ & $N_{\text{prim}}$ & $N_{\text{sec}}$ & Fraction sec. \\
+     & (mm) & & & & (\%) \\
+\midrule
+ScorePlane 1 & 18  & \num{8918} & \num{8915} & 3 & 0.034 \\
+ScorePlane 2 & 28  & \num{8791} & \num{8789} & 2 & 0.023 \\
+ScorePlane 3 & 38  & \num{8644} & \num{8643} & 1 & 0.012 \\
+ScorePlane 4 & 68  & \num{8257} & \num{8256} & 1 & 0.012 \\
+ScorePlane 5 & 118 & \num{7746} & \num{7744} & 2 & 0.026 \\
+ScorePlane 6 & 168 & \num{7325} & \num{7324} & 1 & 0.014 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Atténuation du faisceau}
+
+L'évolution du nombre de particules primaires avec la distance montre une atténuation progressive :
+
+\begin{equation*}
+\Delta N_{\text{prim}} = N_{\text{prim}}^{(1)} - N_{\text{prim}}^{(6)} = \num{8915} - \num{7324} = \num{1591} \text{ particules}
+\end{equation*}
+
+Ce qui correspond à une atténuation relative de :
+
+\begin{equation*}
+\frac{\Delta N_{\text{prim}}}{N_{\text{prim}}^{(1)}} = \frac{\num{1591}}{\num{8915}} \approx \textbf{17.8\%}
+\end{equation*}
+
+Cette atténuation est comparable à celle observée avec le collimateur 4 mm (18.7\%), indiquant que les mécanismes de perte (diffusion hors acceptance, absorption) sont similaires indépendamment de l'ouverture du collimateur.
+
+\subsection{Pertes par matériau}
+
+D'après le fichier log de la simulation, les pertes de particules se répartissent comme suit :
+
+\begin{table}[H]
+\centering
+\caption{Répartition des pertes par matériau}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+\textbf{Matériau} & \textbf{Particules perdues} & \textbf{Fraction} \\
+\midrule
+Brass (laiton) & \num{8255279} & 82.6\% \\
+Aluminium & \num{1106601} & 11.1\% \\
+Béryllium & \num{552718} & 5.5\% \\
+Air & \num{24180} & 0.24\% \\
+Tungstène & \num{19191} & 0.19\% \\
+Acier inoxydable 304 & \num{16022} & 0.16\% \\
+$\text{Al}_2\text{O}_3$ & \num{17615} & 0.18\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+La majorité des pertes (82.6\%) se produit dans le \textbf{collimateur en laiton}, ce qui est attendu pour un collimateur de si faible ouverture.
+
+\subsection{Production de particules secondaires}
+
+Le nombre de particules secondaires est \textbf{extrêmement faible} : entre 1 et 3 particules par plan, soit un total d'environ 10 secondaires pour l'ensemble de la simulation. Cette production négligeable ($<0.04\%$) indique :
+
+\begin{itemize}
+    \item Des photons X de relativement basse énergie
+    \item Une faible section efficace de production de paires ou de réactions photonucléaires
+    \item Un trajet dans l'air avec peu d'interactions
+\end{itemize}
+
+%======================================================================
+\section{Analyse des distributions spatiales}
+%======================================================================
+
+\subsection{Distributions 2D (vues LEGO)}
+
+Les figures LEGO présentent les distributions bidimensionnelles $N(x, y)$ avec une échelle logarithmique sur l'axe vertical (comptages).
+
+\subsubsection{Évolution de la distribution des primaires}
+
+L'analyse des histogrammes LEGO révèle une évolution caractéristique très différente du cas 4 mm :
+
+\begin{enumerate}
+    \item \textbf{Plans 1--3} ($z = 18$--$\SI{38}{mm}$) : Distribution \textbf{extrêmement concentrée}. Pic central atteignant $10^3$--$10^4$ coups/bin, confiné dans une zone de $\sim\SI{1}{mm}$ de rayon. Les ailes sont quasiment inexistantes.
+    
+    \item \textbf{Plan 4} ($z = \SI{68}{mm}$) : Début d'élargissement visible. Le pic central reste dominant mais un halo diffus apparaît jusqu'à $r \approx \SI{10}{mm}$.
+    
+    \item \textbf{Plans 5--6} ($z = 118$--$\SI{168}{mm}$) : Élargissement progressif mais \textbf{le pic central persiste}. Contrairement au cas 4 mm où la distribution devient quasi-uniforme, ici le faisceau conserve un cœur intense entouré d'un halo.
+\end{enumerate}
+
+\subsubsection{Distribution des secondaires}
+
+Les particules secondaires sont si peu nombreuses (1--3 par plan) qu'aucune analyse statistique significative n'est possible. Les quelques événements observés sont localisés près de l'axe du faisceau.
+
+\subsection{Distributions 2D (vues COLZ)}
+
+Les représentations en palette de couleurs offrent une vue de dessus des distributions. Le cercle rouge de rayon $\SI{3}{mm}$ correspond à la projection de la sphère d'eau cible.
+
+\subsubsection{Observations principales}
+
+\begin{itemize}
+    \item \textbf{Plans 1--4} : La \textbf{quasi-totalité} des particules reste contenue dans le cercle de référence de $\SI{3}{mm}$. La distribution est ponctuelle, parfaitement centrée sur l'origine.
+    
+    \item \textbf{Plan 5} ($z = \SI{118}{mm}$) : Le faisceau commence à déborder légèrement du cercle de référence, mais le cœur reste intense et bien défini.
+    
+    \item \textbf{Plan 6} ($z = \SI{168}{mm}$) : Distribution bimodale apparente : un cœur intense dans le cercle de $\SI{3}{mm}$ (47.8\% des particules) et un halo diffus s'étendant jusqu'à $r \approx \SI{15}{mm}$.
+\end{itemize}
+
+\subsubsection{Comparaison avec le collimateur 4 mm}
+
+\begin{table}[H]
+\centering
+\caption{Comparaison des distributions spatiales (1 mm vs 4 mm)}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\textbf{Plan} & \textbf{Position $z$} & \textbf{Fraction $r<\SI{3}{mm}$ (1 mm)} & \textbf{Fraction $r<\SI{3}{mm}$ (4 mm)} \\
+\midrule
+1 & \SI{18}{mm}  & 99.99\% & 99.98\% \\
+2 & \SI{28}{mm}  & 99.86\% & 99.54\% \\
+3 & \SI{38}{mm}  & 99.75\% & 61.12\% \\
+4 & \SI{68}{mm}  & 99.50\% & 18.92\% \\
+5 & \SI{118}{mm} & 96.64\% & 6.25\% \\
+6 & \SI{168}{mm} & \textbf{47.81\%} & 3.10\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Cette comparaison met en évidence la \textbf{supériorité du collimateur 1 mm} pour maintenir un faisceau collimaté : au plan 6, près de la moitié des particules restent dans le cercle cible, contre seulement 3\% avec le collimateur 4 mm.
+
+\subsubsection{Symétrie azimutale}
+
+La symétrie circulaire est parfaitement préservée dans tous les plans, confirmant :
+\begin{itemize}
+    \item L'alignement correct du faisceau avec l'axe $z$
+    \item L'absence de champ magnétique transverse
+    \item La circularité de l'ouverture du collimateur
+\end{itemize}
+
+%======================================================================
+\section{Analyse des distributions radiales}
+%======================================================================
+
+\subsection{Définition et méthode}
+
+La distribution radiale $N(r)$ est obtenue par projection azimutale :
+
+\begin{equation}
+r = \sqrt{x^2 + y^2}
+\end{equation}
+
+\subsection{Évolution avec la distance}
+
+\begin{table}[H]
+\centering
+\caption{Fraction des particules dans la zone centrale ($r < \SI{3}{mm}$)}
+\label{tab:radial}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Plan & Position $z$ & $N_{\text{total}}$ & $N_{r<3\text{mm}}$ & Fraction & $r_{\text{eff}}$ estimé \\
+     & (mm) & & & (\%) & (mm) \\
+\midrule
+ScorePlane 1 & 18  & \num{8918} & \num{8917} & 99.99 & $\lesssim 0.5$ \\
+ScorePlane 2 & 28  & \num{8791} & \num{8779} & 99.86 & $\approx 0.5$ \\
+ScorePlane 3 & 38  & \num{8644} & \num{8622} & 99.75 & $\approx 0.7$ \\
+ScorePlane 4 & 68  & \num{8257} & \num{8216} & 99.50 & $\approx 1$ \\
+ScorePlane 5 & 118 & \num{7746} & \num{7486} & 96.64 & $\approx 2$ \\
+ScorePlane 6 & 168 & \num{7325} & \num{3502} & 47.81 & $\approx 4$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Caractérisation de l'élargissement}
+
+L'évolution de la fraction de particules dans le cercle de $\SI{3}{mm}$ montre une décroissance \textbf{beaucoup plus lente} que pour le collimateur 4 mm :
+
+\begin{itemize}
+    \item \textbf{Plans 1--4} : Plus de 99\% des particules restent confinées dans $r < \SI{3}{mm}$
+    \item \textbf{Plan 5} : Encore 96.6\% dans la zone cible
+    \item \textbf{Plan 6} : Transition vers une distribution élargie, mais avec encore 47.8\% dans la cible
+\end{itemize}
+
+\subsection{Profil de la distribution radiale}
+
+L'analyse des histogrammes radiaux révèle une évolution de forme caractéristique :
+
+\begin{enumerate}
+    \item \textbf{Plans 1--4} : Pic \textbf{extrêmement étroit} centré sur $r = 0$. Distribution quasi-delta, avec $\sigma \lesssim \SI{0.5}{mm}$.
+    
+    \item \textbf{Plan 5} : Élargissement modéré. Le pic reste dominant mais une queue apparaît pour $r > \SI{3}{mm}$.
+    
+    \item \textbf{Plan 6} : Distribution bimodale :
+    \begin{itemize}
+        \item Un pic résiduel pour $r < \SI{5}{mm}$ (particules peu diffusées)
+        \item Un plateau pour $\SI{5}{mm} < r < \SI{15}{mm}$ (particules diffusées)
+    \end{itemize}
+\end{enumerate}
+
+Cette structure bimodale au plan 6 suggère deux populations de photons :
+\begin{itemize}
+    \item Photons de haute énergie : peu diffusés, restant proches de l'axe
+    \item Photons de basse énergie : fortement diffusés, formant le halo
+\end{itemize}
+
+%======================================================================
+\section{Interaction avec la sphère d'eau}
+%======================================================================
+
+D'après le fichier log, les interactions avec la sphère d'eau cible (rayon $\SI{3}{mm}$, centrée à $z = \SI{185}{mm}$) sont :
+
+\begin{table}[H]
+\centering
+\caption{Statistiques d'interaction avec la WaterSphere}
+\begin{tabular}{@{}lc@{}}
+\toprule
+\textbf{Paramètre} & \textbf{Valeur} \\
+\midrule
+Particules entrées dans la sphère & 95 \\
+Interactions dans la sphère & 19 \\
+Efficacité d'interaction & 20\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+L'efficacité globale de la chaîne (source $\rightarrow$ interaction dans la cible) est :
+
+\begin{equation*}
+\varepsilon_{\text{total}} = \frac{19}{\num{10000000}} = 1.9 \times 10^{-6} \approx 0.0002\%
+\end{equation*}
+
+%======================================================================
+\section{Discussion physique}
+%======================================================================
+
+\subsection{Avantages du collimateur 1 mm}
+
+\begin{enumerate}
+    \item \textbf{Excellente collimation} : Le faisceau reste confiné sur une très longue distance, avec plus de 99\% des particules dans $r < \SI{3}{mm}$ jusqu'à $z = \SI{68}{mm}$.
+    
+    \item \textbf{Meilleur ciblage} : Près de 50\% des particules atteignent encore la zone cible à $z = \SI{168}{mm}$, contre seulement 3\% avec le collimateur 4 mm.
+    
+    \item \textbf{Sélection angulaire} : Le collimateur étroit ne transmet que les photons émis dans un cône très étroit, réduisant naturellement la divergence.
+\end{enumerate}
+
+\subsection{Inconvénients}
+
+\begin{enumerate}
+    \item \textbf{Faible flux} : Seulement 0.089\% des photons générés traversent le collimateur, soit environ 15 fois moins qu'avec le collimateur 4 mm.
+    
+    \item \textbf{Temps de simulation/expérience} : Pour obtenir la même statistique dans la cible, il faut générer $\sim$15 fois plus d'événements primaires.
+\end{enumerate}
+
+\subsection{Compromis diamètre/flux}
+
+Le choix du diamètre de collimateur résulte d'un compromis entre :
+
+\begin{equation*}
+\text{Flux transmis} \propto d^2 \quad \text{vs} \quad \text{Qualité de collimation} \propto \frac{1}{d}
+\end{equation*}
+
+Pour une application nécessitant un faisceau très fin (irradiation ponctuelle, microbeam), le collimateur 1 mm est clairement supérieur malgré la réduction de flux.
+
+%======================================================================
+\section{Conclusion}
+%======================================================================
+
+L'analyse des données des six plans de scoring pour le collimateur de 1 mm a permis de caractériser :
+
+\begin{enumerate}
+    \item \textbf{Une transmission très sélective} : 0.089\% des photons générés atteignent le premier plan de scoring, contre $\sim$1.4\% pour le collimateur 4 mm.
+    
+    \item \textbf{Un faisceau extrêmement collimaté} : 
+    \begin{itemize}
+        \item 99.99\% des particules dans $r < \SI{3}{mm}$ au plan 1
+        \item Encore 47.8\% au plan 6 ($z = \SI{168}{mm}$)
+    \end{itemize}
+    
+    \item \textbf{Une atténuation comparable} : 17.8\% de perte entre les plans extrêmes, similaire au cas 4 mm (18.7\%).
+    
+    \item \textbf{Une production négligeable de secondaires} : 1--3 particules par plan, soit $<0.04\%$ du flux.
+    
+    \item \textbf{Une symétrie azimutale parfaite} : confirmant l'alignement correct du système.
+\end{enumerate}
+
+Le collimateur de 1 mm offre une qualité de faisceau nettement supérieure au prix d'une réduction significative du flux. Cette configuration est particulièrement adaptée aux applications nécessitant une irradiation très localisée.
+
+%======================================================================
+\appendix
+\section{Fichiers générés}
+%======================================================================
+
+Le script \texttt{plot\_scoring\_planes.C} génère les fichiers suivants :
+
+\begin{enumerate}
+    \item \texttt{scoring\_planes\_all.png} -- Distribution 2D LEGO, toutes particules
+    \item \texttt{scoring\_planes\_primary.png} -- Distribution 2D LEGO, primaires uniquement
+    \item \texttt{scoring\_planes\_secondary.png} -- Distribution 2D LEGO, secondaires uniquement
+    \item \texttt{scoring\_planes\_colz.png} -- Vue de dessus COLZ, toutes particules
+    \item \texttt{scoring\_planes\_colz\_primaries.png} -- Vue de dessus COLZ, primaires
+    \item \texttt{scoring\_planes\_colz\_secondaries.png} -- Vue de dessus COLZ, secondaires
+    \item \texttt{scoring\_planes\_radial.png} -- Distributions radiales $N(r)$
+\end{enumerate}
+
+\end{document}

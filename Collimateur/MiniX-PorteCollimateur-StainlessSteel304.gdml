@@ -2,6 +2,82 @@
 
 <gdml xmlns:xs="http://www.w3.org/2001/XMLSchema-instance" xs:noNamespaceSchemaLocation="P:\PC@LPC\PROFESSIONNEL\_MES_CODES\_C++\Geant4\Solutions-de-Test\Import-GDML\_Solutions-MSVS2019\gdml_schema_standalone\gdml.xsd">
 
+
+
+  <materials>
+
+        <!--*********************************-->
+        <!--* Elements - Naturally occuring *-->
+        <!--*********************************-->
+        <!-- see: https://geant4.in2p3.fr/2007/prog/GiovanniSantin/GSantin_Geant4_Paris07_Materials_v08.pdf -->
+
+        <!-- Carbon -->
+        <element name="carbon"     formula="C"   Z="6">
+            <atom value="12.0107"/>
+        </element>
+
+        <!-- Nitrogen -->
+        <element name="nitrogen"   formula="N"   Z="7">
+            <atom value="14.0067"/>
+        </element>
+
+        <!-- Silicon -->
+        <element name="silicon"    formula="Si"  Z="14">
+            <atom value="28.0855"/>
+        </element>
+
+        <!-- Phosphorus -->
+        <element name="phosphorus" formula="P"   Z="15">
+            <atom value="30.973"/>
+        </element>
+
+        <!-- Sulphur -->
+        <element name="sulphur"    formula="S"   Z="16">
+            <atom value="32.065"/>
+        </element>
+
+        <!-- Chromium -->
+        <element name="chromium"   formula="Cr"  Z="24">
+            <atom value="51.9961"/>
+        </element>
+
+        <!-- Manganese -->
+        <element name="manganese"  formula="Mn"  Z="25">
+            <atom value="54.9380"/>
+        </element>
+
+        <!-- Iron -->
+        <element name="iron"       formula="Fe"  Z="26">
+            <atom value="55.8450"/>
+        </element>
+
+        <!-- Nickel -->
+        <element name="nickel"     formula="Ni"  Z="28">
+            <atom value="58.6934"/>
+        </element>
+
+        <!--**********************************-->
+        <!--* Materials - Molecular/Compound *-->
+        <!--**********************************-->
+
+        <!-- Stainless Steel [304 - X5CrNi19-10] -->
+        <material name="StainlessSteel304" state="solid">
+            <!-- see: https://www.upmet.com/products/stainless-steel/304 -->
+            <D value="8.03" unit="g/cm3"/>
+            <fraction n="0.67995" ref="iron"/>
+            <fraction n="0.19000" ref="chromium"/>
+            <fraction n="0.10000" ref="nickel"/>
+            <fraction n="0.02000" ref="manganese"/>
+            <fraction n="0.00750" ref="silicon"/>
+            <fraction n="0.00100" ref="nitrogen"/>
+            <fraction n="0.00080" ref="carbon"/>
+            <fraction n="0.00045" ref="phosphorus"/>
+            <fraction n="0.00030" ref="sulphur"/>
+        </material>
+
+
+    </materials>
+
     <define>
         <position name="MiniX-PorteCollimateur-StainlessSteel304_v0" unit="mm" x="-2.27158" y="2.289225" z="1.9"/>
         <position name="MiniX-PorteCollimateur-StainlessSteel304_v1" unit="mm" x="-2.443947" y="2.390959" z="1.9"/>

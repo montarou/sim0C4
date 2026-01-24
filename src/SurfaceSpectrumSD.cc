@@ -56,9 +56,10 @@ SurfaceSpectrumSD::~SurfaceSpectrumSD() = default;
 void SurfaceSpectrumSD::Initialize(G4HCofThisEvent*)
 {
   fRowsThisEvent = 0;  // [ADD] compteur par event
-  auto ev  = G4RunManager::GetRunManager()->GetCurrentEvent();
-  G4int eid = ev ? ev->GetEventID() : -1;
-  G4cout << ThreadTag() << " [SpecSD] Initialize for event " << eid << G4endl;
+  // COMMENTÉ pour réduire la taille du fichier log
+  // auto ev  = G4RunManager::GetRunManager()->GetCurrentEvent();
+  // G4int eid = ev ? ev->GetEventID() : -1;
+  // G4cout << ThreadTag() << " [SpecSD] Initialize for event " << eid << G4endl;
 }
 
 // ============================================================================
@@ -245,9 +246,10 @@ G4bool SurfaceSpectrumSD::ProcessHits(G4Step* step, G4TouchableHistory*)
 }
 
 void SurfaceSpectrumSD::EndOfEvent(G4HCofThisEvent*) {
-  auto ev = G4RunManager::GetRunManager()->GetCurrentEvent();
-  G4int eid = ev ? ev->GetEventID() : -1;
-  G4cout << ThreadTag() << " [SpecSD] EndOfEvent eid=" << eid << ": rowsThisEvent=" << fRowsThisEvent << G4endl;
+  // COMMENTÉ pour réduire la taille du fichier log
+  // auto ev = G4RunManager::GetRunManager()->GetCurrentEvent();
+  // G4int eid = ev ? ev->GetEventID() : -1;
+  // G4cout << ThreadTag() << " [SpecSD] EndOfEvent eid=" << eid << ": rowsThisEvent=" << fRowsThisEvent << G4endl;
 }
 
 void SurfaceSpectrumSD::Reset() {

@@ -1,0 +1,92 @@
+================================================================================
+RÉSUMÉ DE LA MODIFICATION DE SteppingAction.cc
+================================================================================
+Date: Janvier 2026
+Fichier modifié: src/SteppingAction.cc
+
+--------------------------------------------------------------------------------
+PROBLÈME IDENTIFIÉ
+--------------------------------------------------------------------------------
+
+Dans la version originale, la fonction SetTrackInfo() était appelée UNIQUEMENT
+au premier step de la particule primaire (step numéro 1).
+
+Code original (ligne ~889):
+    if (track->GetTrackID() == 1 && track->GetCurrentStepNumber() == 1) {
+        fEventAction->SetTrackInfo(trackInfo);
+    }
+
+CONSÉQUENCE:
+- À ce moment-là, la particule vient juste d'être créée
+- Elle n'a pas encore traversé la géométrie
+- Les flags HasEnteredCube() et HasEnteredSphere() sont TOUJOURS false
+- Le ntuple "trackInfo" contenait donc toujours enteredCube=0 et enteredSphere=0
+- Même si la particule entrait ensuite dans le cube ou la sphère, cette
+  information n'était jamais transmise à EventAction
+
+Résultat observé dans output.root:
+- trackInfo.enteredCube = 0 pour TOUS les événements
+- trackInfo.enteredSphere = 0 pour TOUS les événements
+
+--------------------------------------------------------------------------------
+SOLUTION APPLIQUÉE
+--------------------------------------------------------------------------------
+
+Ajout d'un SECOND appel à SetTrackInfo() à la FIN du tracking de la particule
+primaire, quand celle-ci meurt ou sort du monde.
+
+Nouvel appel ajouté (lignes ~993-1003):
+
+    // [FIX] Appel FINAL de SetTrackInfo pour capturer l'état des flags
+    do {
+        if (track->GetParentID()!=0) break; // primaires uniquement
+        const bool died     = (track->GetTrackStatus()==fStopAndKill);
+        const bool outWorld = (postPoint->GetStepStatus()==fWorldBoundary);
+        if (!(died || outWorld)) break;
+
+        // [FIX] Transmettre l'état FINAL du trackInfo à EventAction
+        if (trackInfo && fEventAction) {
+            fEventAction->SetTrackInfo(trackInfo);
+        }
+        // ... reste du code
+    } while(0);
+
+PRINCIPE:
+1. On détecte la fin de vie de la particule primaire:
+   - soit elle est tuée (fStopAndKill) par un processus physique
+   - soit elle sort du monde (fWorldBoundary)
+
+2. À ce moment précis, on transmet l'état FINAL du trackInfo à EventAction
+
+3. Les flags HasEnteredCube() et HasEnteredSphere() reflètent maintenant
+   correctement si la particule est passée par ces volumes pendant son parcours
+
+--------------------------------------------------------------------------------
+FLUX D'EXÉCUTION APRÈS CORRECTION
+--------------------------------------------------------------------------------
+
+Événement N:
+  │
+  ├─► Step 1 (création particule primaire)
+  │     └─► SetTrackInfo() [INITIAL] → transmet creatorProcess="primary"
+  │                                     enteredCube=false, enteredSphere=false
+  │
+  ├─► Step 2...N (propagation dans la géométrie)
+  │     └─► Si entre dans logicWaterCube → trackInfo->SetEnteredCube(true)
+  │     └─► Si entre dans logicsphereWater → trackInfo->SetEnteredSphere(true)
+  │
+  └─► Dernier step (mort ou sortie du monde)
+        └─► SetTrackInfo() [FINAL] → transmet l'état MIS À JOUR
+                                      enteredCube=true/false (valeur réelle)
+                                      enteredSphere=true/false (valeur réelle)
+
+--------------------------------------------------------------------------------
+RÉSULTAT ATTENDU
+--------------------------------------------------------------------------------
+
+Après recompilation et exécution:
+- trackInfo.enteredCube contiendra 1 si la particule est entrée dans le cube
+- trackInfo.enteredSphere contiendra 1 si la particule est entrée dans la sphère
+- Ces valeurs seront correctement enregistrées dans le fichier ROOT
+
+================================================================================

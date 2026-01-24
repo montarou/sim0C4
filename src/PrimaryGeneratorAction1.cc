@@ -18,7 +18,7 @@ PrimaryGeneratorAction1::PrimaryGeneratorAction1(G4ParticleGun* gun)
   //solid angle
   //
   G4double alphaMin =    0*deg;      //alpha in [0,pi]
-  G4double alphaMax =  90*deg;
+  G4double alphaMax =   60*deg;      // cône de 60°
   fCosAlphaMin = std::cos(alphaMin);
   fCosAlphaMax = std::cos(alphaMax);
 
@@ -50,16 +50,16 @@ void PrimaryGeneratorAction1::GeneratePrimaries(G4Event* anEvent){
 
   // Energie des gammas
   //
-  fParticleGun->SetParticleEnergy(20*keV);
+  fParticleGun->SetParticleEnergy(10*keV);
 
   //vertex position fixed
   //
-  G4double x0 = 0*mm, y0 = 0*mm, z0 = -0.0005*mm;
+  G4double x0 = 0*mm, y0 = 0*mm, z0 = 0.001*mm;  // source ponctuelle à z = +1 µm
 
   fParticleGun->SetParticlePosition(G4ThreeVector(x0,y0,z0));
 
 
-  // ====== Génération isotrope dans le cône autour de z, theta ∈ [0, 90°] ======
+  // ====== Génération isotrope dans le cône autour de z, theta ∈ [0, 12°] ======
   // Tirage uniforme en cos(theta)
   G4double cosTheta = fCosAlphaMin + (fCosAlphaMax - fCosAlphaMin) * G4UniformRand(); // entre 1 et 0
   G4double sinTheta = std::sqrt(1. - cosTheta*cosTheta);
@@ -79,6 +79,23 @@ void PrimaryGeneratorAction1::GeneratePrimaries(G4Event* anEvent){
 
   fParticleGun->SetParticleMomentumDirection(G4ThreeVector(ux,uy,uz));
   //fParticleGun->SetParticleMomentumDirection(G4ThreeVector(0,0,1));
+
+  // LOG: Afficher les paramètres de génération
+  // COMMENTÉ pour réduire la taille du fichier log
+  /*
+  {
+    const auto eid = anEvent ? anEvent->GetEventID() : -1;
+    G4ThreeVector pos = fParticleGun->GetParticlePosition();
+    G4cout << "[GEN] event=" << eid
+           << " mode=1"
+           << " pos(mm)=(" << pos.x()/mm << "," << pos.y()/mm << "," << pos.z()/mm << ")"
+           << " dir=(" << ux << "," << uy << "," << uz << ")"
+           << " theta=" << thetaDeg << " deg"
+           << " E=" << fParticleGun->GetParticleEnergy()/keV << " keV"
+           << " [GAMMA MONO]"
+           << G4endl;
+  }
+  */
 
   // Enregistrement dans histogramme ID = 11
   auto analysisManager = G4AnalysisManager::Instance();

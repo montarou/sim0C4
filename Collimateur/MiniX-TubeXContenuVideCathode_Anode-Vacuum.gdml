@@ -2,6 +2,7 @@
 
 <gdml xmlns:xs="http://www.w3.org/2001/XMLSchema-instance" xs:noNamespaceSchemaLocation="P:\PC@LPC\PROFESSIONNEL\_MES_CODES\_C++\Geant4\Solutions-de-Test\Import-GDML\_Solutions-MSVS2019\gdml_schema_standalone\gdml.xsd">
 
+
     <materials>
 
         <!--*********************************-->
@@ -14,14 +15,9 @@
             <atom value="1.0079"/>
         </element>
 
-        <!-- Carbon -->
-        <element name="carbon"     formula="C"   Z="6">
-            <atom value="12.0107"/>
-        </element>
-
-        <!-- Iodine -->
-        <element name="iodine"     formula="I"   Z="53">
-            <atom value="126.904"/>
+        <!-- Helium -->
+        <element name="helium"     formula="He"  Z="2">
+            <atom value="4.003"/>
         </element>
 
         <!-- Nitrogen -->
@@ -34,6 +30,115 @@
             <atom value="15.999"/>
         </element>
 
+        <!-- Neon -->
+        <element name="neon"       formula="Ne"  Z="10">
+            <atom value="20.180"/>
+        </element>
+
+        <!-- Argon -->
+        <element name="argon"      formula="Ar"  Z="18">
+            <atom value="39.9480"/>
+        </element>
+
+        <!-- Krypton -->
+        <element name="krypton"    formula="Kr"  Z="36">
+            <atom value="83.798"/>
+        </element>
+
+        <!-- Iodine -->
+        <element name="iodine"     formula="I"   Z="53">
+            <atom value="126.904"/>
+        </element>
+
+        <!-- Xenon -->
+        <element name="xenon"      formula="Xe"  Z="54">
+            <atom value="131.293"/>
+        </element>
+
+        <!--*****************************-->
+        <!--* Materials - Non-molecular *-->
+        <!--*****************************-->
+
+        <!-- Helium -->
+        <material name="Helium" state="gas">
+            <!-- see: https://fr.airliquide.com/statics/2021-10/catalogue_gaz_speciaux_2017.pdf -->
+            <D value="0.169e-3" unit="g/cm3"/>
+            <fraction n="1." ref="helium"/>
+        </material>
+
+        <!-- Neon -->
+        <material name="Neon" state="gas">
+            <!-- see: https://lelementarium.fr/element-fiche/neon/ -->
+            <D value="0.853e-3" unit="g/cm3"/>
+            <fraction n="1." ref="neon"/>
+        </material>
+
+        <!-- Argon -->
+        <material name="Argon" state="gas">
+            <!-- see: https://lelementarium.fr/element-fiche/argon/ -->
+            <D value="1.784e-3" unit="g/cm3"/>
+            <fraction n="1." ref="argon"/>
+        </material>
+
+        <!-- Krypton -->
+        <material name="Krypton" state="gas">
+            <!-- see: https://fr.airliquide.com/statics/2021-10/catalogue_gaz_speciaux_2017.pdf -->
+            <D value="3.550e-3" unit="g/cm3"/>
+            <fraction n="1." ref="krypton"/>
+        </material>
+
+        <!-- Xenon -->
+        <material name="Xenon" state="gas">
+            <!-- see: https://encyclopedia.airliquide.com/fr/xenon#properties -->
+            <D value="5.8965e-3" unit="g/cm3"/>
+            <fraction n="1." ref="xenon"/>
+        </material>
+
+
+        <!--**********************************-->
+        <!--* Materials - Molecular/Compound *-->
+        <!--**********************************-->
+
+        <!-- Dihydrogen -->
+        <material name="Dihydrogen" formula="H2" state="gas">
+            <!-- https://fr.airliquide.com/statics/2021-10/catalogue_gaz_speciaux_2017.pdf -->
+            <D value="0.085e-3" unit="g/cm3"/>
+            <composite n="2" ref="hydrogen"/>
+        </material>
+
+        <!-- Water -->
+        <material name="Water" formula="H2O" state="liquid">
+            <!-- see: https://www.thermexcel.com/french/tables/eau_atm.htm -->
+            <D value="999.19e-3" unit="g/cm3"/>
+            <composite n="2" ref="hydrogen"/>
+            <composite n="1" ref="oxygen"/>
+        </material>
+
+        <!-- Vacuum -->
+        <material name="Vacuum" state="gas">
+            <!-- see: https://fr.wikipedia.org/wiki/Ultravide -->
+            <!-- see: https://forums.futura-sciences.com/physique/232869-composition-de-lair-fonction-vide.html -->
+            <!-- Ultra High Vacuum = 10-6 mmHg ; Standard pressure 1.013e5 Pa = 760 mmHg /760/1e6 = 1.31579e-9 -->
+            <!-- Density becomes: 1.225e-3 x 1.31579e-9 = 1.616e-12 -->
+            <D value="1.612e-12" unit="g/cm3"/>
+            <fraction n="0.78084" ref="Dinitrogen"/>
+            <fraction n="0.20946" ref="Dioxygen"/>
+            <fraction n="0.00934" ref="Argon"/>
+            <fraction n="0.000417" ref="CarbonDioxide"/>
+            <fraction n="0.00001818" ref="Neon"/>
+            <fraction n="0.00000524" ref="Helium"/>
+            <fraction n="0.0000001745" ref="Methane"/>
+            <fraction n="0.000000114" ref="Krypton"/>
+            <fraction n="0.000000055" ref="Dihydrogen"/>
+            <fraction n="0.00000005" ref="NitricOxide"/>
+            <fraction n="0.00000003" ref="NitrousOxide"/>
+            <fraction n="0.00000002" ref="CarbonMonoxide"/>
+            <fraction n="0.000000009" ref="Xenon"/>
+            <fraction n="0.000000007" ref="Ozone"/>
+            <fraction n="0.000000002" ref="NitrogenDioxide"/>
+            <fraction n="0.000000001" ref="Diiodine"/>
+            <fraction n="0.00040837357" ref="Water"/>
+        </material>
 
     </materials>
 

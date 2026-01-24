@@ -1,0 +1,237 @@
+================================================================================
+       PATCH POUR SteppingAction - SUIVI STEP PAR STEP (VERSION PRINT)
+================================================================================
+
+Ce document explique EXACTEMENT où et quoi ajouter dans vos fichiers existants.
+
+================================================================================
+FICHIER 1 : include/SteppingAction.hh
+================================================================================
+
+AJOUTER à la ligne 7 (après les autres includes) :
+------------------------------------------------
+#include <set>
+
+
+AJOUTER après la ligne "G4int fSteppingVerboseLevel = 0;" (vers ligne 25) :
+---------------------------------------------------------------------------
+
+    // ==================== Step Tracking (print to output) ====================
+    static G4int fMaxTrackedParticles;
+    static G4int fTrackedParticlesCount;
+    static std::set<G4int> fTrackedTrackIDs;
+    
+    void PrintStepInfo(const G4Step* step, G4int eventID);
+    G4bool ShouldTrackParticle(const G4Track* track) const;
+
+
+AJOUTER dans la section "public:" (après SetVerbose) :
+------------------------------------------------------
+
+    // Step Tracking
+    static void ResetTrackedParticlesCount();
+    static G4int GetTrackedParticlesCount();
+    static void SetMaxTrackedParticles(G4int n);
+    static G4int GetMaxTrackedParticles();
+
+
+================================================================================
+FICHIER 2 : src/SteppingAction.cc
+================================================================================
+
+AJOUTER à la ligne 28 (après #include <map>) :
+----------------------------------------------
+#include <set>
+#include <iomanip>
+
+
+AJOUTER à la ligne 50 (après le bloc #ifdef G4MULTITHREADED ... #endif) :
+-------------------------------------------------------------------------
+
+// ==================== Step Tracking - Mutex ====================
+#ifdef G4MULTITHREADED
+namespace { G4Mutex gStepTrackingMutex = G4MUTEX_INITIALIZER; }
+#endif
+
+// ==================== Step Tracking - Membres statiques ====================
+G4int SteppingAction::fTrackedParticlesCount = 0;
+G4int SteppingAction::fMaxTrackedParticles = 10;
+std::set<G4int> SteppingAction::fTrackedTrackIDs;
+
+
+AJOUTER après le destructeur (après la ligne 88 "delete fSteppingMessenger; }") :
+---------------------------------------------------------------------------------
+
+// ==================== Step Tracking - Méthodes statiques ====================
+
+void SteppingAction::ResetTrackedParticlesCount()
+{
+    #ifdef G4MULTITHREADED
+    G4AutoLock lock(&gStepTrackingMutex);
+    #endif
+    fTrackedParticlesCount = 0;
+    fTrackedTrackIDs.clear();
+    
+    G4cout << "\n"
+           << "================================================================================\n"
+           << "                    SUIVI STEP PAR STEP DES " << fMaxTrackedParticles << " PREMIERES PARTICULES\n"
+           << "================================================================================\n"
+           << std::setw(5)  << "Evt"
+           << std::setw(6)  << "TrkID"
+           << std::setw(5)  << "Step"
+           << std::setw(10) << "Particule"
+           << std::setw(4)  << "Sec"
+           << std::setw(12) << "Ekin(keV)"
+           << std::setw(25) << "PreVolume"
+           << std::setw(32) << "PrePos(mm)"
+           << std::setw(25) << "PostVolume"
+           << std::setw(32) << "PostPos(mm)"
+           << G4endl;
+    G4cout << std::string(156, '-') << G4endl;
+}
+
+G4int SteppingAction::GetTrackedParticlesCount()
+{
+    return fTrackedParticlesCount;
+}
+
+void SteppingAction::SetMaxTrackedParticles(G4int n)
+{
+    fMaxTrackedParticles = n;
+}
+
+G4int SteppingAction::GetMaxTrackedParticles()
+{
+    return fMaxTrackedParticles;
+}
+
+G4bool SteppingAction::ShouldTrackParticle(const G4Track* track) const
+{
+    if (!track) return false;
+    
+    G4int trackID = track->GetTrackID();
+    G4int parentID = track->GetParentID();
+    
+    // Particule primaire
+    if (parentID == 0) {
+        if (fTrackedParticlesCount >= fMaxTrackedParticles) {
+            return false;
+        }
+        if (fTrackedTrackIDs.find(trackID) != fTrackedTrackIDs.end()) {
+            return true;
+        }
+        #ifdef G4MULTITHREADED
+        G4AutoLock lock(&gStepTrackingMutex);
+        #endif
+        if (fTrackedParticlesCount < fMaxTrackedParticles) {
+            fTrackedTrackIDs.insert(trackID);
+            fTrackedParticlesCount++;
+            G4cout << "\n>>> Nouvelle particule primaire #" << fTrackedParticlesCount 
+                   << " (trackID=" << trackID << ") <<<\n" << G4endl;
+            return true;
+        }
+        return false;
+    }
+    
+    // Particule secondaire : suivre si parent est suivi
+    if (fTrackedTrackIDs.find(parentID) != fTrackedTrackIDs.end()) {
+        if (fTrackedTrackIDs.find(trackID) == fTrackedTrackIDs.end()) {
+            #ifdef G4MULTITHREADED
+            G4AutoLock lock(&gStepTrackingMutex);
+            #endif
+            fTrackedTrackIDs.insert(trackID);
+        }
+        return true;
+    }
+    
+    return false;
+}
+
+void SteppingAction::PrintStepInfo(const G4Step* step, G4int eventID)
+{
+    const G4Track* track = step->GetTrack();
+    const G4StepPoint* prePoint = step->GetPreStepPoint();
+    const G4StepPoint* postPoint = step->GetPostStepPoint();
+    
+    if (!track || !prePoint || !postPoint) return;
+    
+    G4int trackID = track->GetTrackID();
+    G4int parentID = track->GetParentID();
+    G4int stepNumber = track->GetCurrentStepNumber();
+    G4String particleName = track->GetDefinition()->GetParticleName();
+    G4int isSecondary = (parentID == 0) ? 0 : 1;
+    G4double ekin = prePoint->GetKineticEnergy() / CLHEP::keV;
+    
+    G4String preVolumeName = "OutOfWorld";
+    G4String postVolumeName = "OutOfWorld";
+    
+    if (prePoint->GetTouchableHandle()->GetVolume()) {
+        preVolumeName = prePoint->GetTouchableHandle()->GetVolume()->GetName();
+    }
+    if (postPoint->GetTouchableHandle()->GetVolume()) {
+        postVolumeName = postPoint->GetTouchableHandle()->GetVolume()->GetName();
+    }
+    
+    G4ThreeVector prePos = prePoint->GetPosition();
+    G4ThreeVector postPos = postPoint->GetPosition();
+    
+    std::ostringstream prePosStr, postPosStr;
+    prePosStr << std::fixed << std::setprecision(2) 
+              << "(" << prePos.x()/mm << "," << prePos.y()/mm << "," << prePos.z()/mm << ")";
+    postPosStr << std::fixed << std::setprecision(2) 
+               << "(" << postPos.x()/mm << "," << postPos.y()/mm << "," << postPos.z()/mm << ")";
+    
+    G4cout << std::setw(5)  << eventID
+           << std::setw(6)  << trackID
+           << std::setw(5)  << stepNumber
+           << std::setw(10) << particleName
+           << std::setw(4)  << isSecondary
+           << std::setw(12) << std::fixed << std::setprecision(3) << ekin
+           << std::setw(25) << preVolumeName
+           << std::setw(32) << prePosStr.str()
+           << std::setw(25) << postVolumeName
+           << std::setw(32) << postPosStr.str()
+           << G4endl;
+}
+
+
+AJOUTER dans UserSteppingAction() après "auto track = step->GetTrack();" (ligne 99) :
+-------------------------------------------------------------------------------------
+
+    // ==================== Step Tracking des 10 premières particules ====================
+    if (track && ShouldTrackParticle(track)) {
+        PrintStepInfo(step, eventID);
+    }
+    // ==================== Fin Step Tracking ====================
+
+
+================================================================================
+FICHIER 3 : src/RunAction.cc
+================================================================================
+
+AJOUTER en haut du fichier (avec les autres includes) :
+-------------------------------------------------------
+#include "SteppingAction.hh"
+
+
+AJOUTER au DÉBUT de BeginOfRunAction() (juste après l'accolade ouvrante) :
+--------------------------------------------------------------------------
+
+    // Réinitialiser le compteur de particules suivies
+    SteppingAction::ResetTrackedParticlesCount();
+
+
+(OPTIONNEL) AJOUTER à la FIN de EndOfRunAction() (avant l'accolade fermante) :
+------------------------------------------------------------------------------
+
+    // Résumé du step tracking
+    G4cout << "\n================================================================================\n"
+           << "FIN DU SUIVI - " << SteppingAction::GetTrackedParticlesCount() 
+           << " particules primaires suivies\n"
+           << "================================================================================\n" 
+           << G4endl;
+
+
+================================================================================
+                              FIN DU PATCH
+================================================================================

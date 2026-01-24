@@ -21,8 +21,6 @@ PrimaryGeneratorAction0::PrimaryGeneratorAction0(G4ParticleGun* gun)
 
 void PrimaryGeneratorAction0::GeneratePrimaries(G4Event* anEvent){
 
-    G4cout << "case 0 fAction" << G4endl;
-
     G4ParticleDefinition *particle = fParticleGun->GetParticleDefinition();
 
     if(particle == G4Geantino::Geantino())
@@ -37,10 +35,28 @@ void PrimaryGeneratorAction0::GeneratePrimaries(G4Event* anEvent){
 
         fParticleGun -> SetParticleDefinition(ion);
         fParticleGun -> SetParticleCharge(charge);
-
-        G4cout << "Generation d'un ion "<<"Z ="<< Z<<"A ="<< A<<"energie :"<<energy<<"charge="<<charge<< G4endl;
-
     }
+    
     fParticleGun->GeneratePrimaryVertex(anEvent);
 
+    // LOG: Debug output
+    {
+        const auto eid = anEvent ? anEvent->GetEventID() : -1;
+        G4ThreeVector pos = fParticleGun->GetParticlePosition();
+        G4ThreeVector dir = fParticleGun->GetParticleMomentumDirection();
+        G4double energy = fParticleGun->GetParticleEnergy();
+        G4double theta = std::acos(dir.z()) / deg;
+        
+        // COMMENTÉ pour réduire la taille du fichier log
+        /*
+        G4cout << "[GEN] event=" << eid
+               << " mode=0"
+               << " pos(mm)=(" << pos.x()/mm << "," << pos.y()/mm << "," << pos.z()/mm << ")"
+               << " dir=(" << dir.x() << "," << dir.y() << "," << dir.z() << ")"
+               << " theta=" << theta << " deg"
+               << " E=" << energy/keV << " keV"
+               << " [Co-60]"
+               << G4endl;
+        */
+    }
 }

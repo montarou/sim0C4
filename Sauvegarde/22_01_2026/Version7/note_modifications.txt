@@ -1,0 +1,137 @@
+================================================================================
+           NOTE DE MODIFICATIONS - SIMULATION GEANT4 MINIX
+                        Date : 22 Janvier 2026
+================================================================================
+
+Cette note résume les modifications apportées au code depuis la demande d'ajout
+des informations de debug (mode, énergie, angle) pour les particules primaires.
+
+================================================================================
+1. AJOUT DES SORTIES DEBUG POUR LES PARTICULES PRIMAIRES
+================================================================================
+
+Fichiers modifiés :
+  - PrimaryGeneratorAction0.cc
+  - PrimaryGeneratorAction1.cc
+  - PrimaryGeneratorAction2.cc
+  - PrimaryGeneratorAction3.cc
+
+Description :
+  Ajout d'une ligne de log standardisée pour chaque événement généré, 
+  affichant les informations suivantes :
+
+Format de sortie :
+  [GEN] event=N mode=M pos(mm)=(x,y,z) dir=(ux,uy,uz) theta=X deg E=Y keV [TYPE]
+
+Champs :
+  - event   : Numéro de l'événement
+  - mode    : Mode de génération (0, 1, 2 ou 3)
+  - pos     : Position de la source (x, y, z) en mm
+  - dir     : Vecteur direction normalisé (ux, uy, uz)
+  - theta   : Angle polaire θ par rapport à l'axe Z (en degrés)
+  - E       : Énergie de la particule en keV
+  - TYPE    : Type de source entre crochets
+
+Types de source par mode :
+  - Mode 0 : [Co-60]
+  - Mode 1 : [GAMMA MONO]
+  - Mode 2 : [GAMMA SPECTRE - POINT] ou [GAMMA SPECTRE - VOLUME]
+  - Mode 3 : [ELECTRON]
+
+Exemple de sortie :
+  [GEN] event=0 mode=1 pos(mm)=(0,0,0.001) dir=(0.1,0.05,0.99) theta=8.5 deg E=20 keV [GAMMA MONO]
+
+Note : L'ancienne ligne "case N fAction" a été supprimée ou commentée.
+
+================================================================================
+2. AUGMENTATION DU NOMBRE D'ÉVÉNEMENTS SUIVIS STEP-BY-STEP
+================================================================================
+
+Fichier modifié :
+  - SteppingAction.cc
+
+Modification :
+  Ligne 57 : fMaxTrackedEvents passé de 10 à 100
+
+Avant :
+  G4int SteppingAction::fMaxTrackedEvents = 10;
+
+Après :
+  G4int SteppingAction::fMaxTrackedEvents = 100;
+
+Impact :
+  Le suivi détaillé step-by-step sera effectué pour les 100 premiers 
+  événements au lieu des 10 premiers.
+
+================================================================================
+3. CORRECTION DU PLACEMENT DES COLLIMATEURS GDML
+================================================================================
+
+Fichier modifié :
+  - DetectorConstruction.cc
+
+Problème identifié :
+  Les collimateurs GDML étaient placés dans "logicWorld" au lieu de 
+  "logicEnveloppeGDML". Les photons traversant logicEnveloppeGDML ne 
+  "voyaient" pas les collimateurs car ceux-ci étaient dans un volume 
+  parent différent (frère, pas enfant).
+
+Volumes corrigés :
+  - MiniX-CollimateurSubAluminium-Aluminium (ligne 412)
+  - MiniX-CollimateurSubLaiton-Brass (ligne 444)
+  - MiniX-PorteCollimateur-StainlessSteel304 (ligne 472)
+
+Modification :
+  Remplacement de "logicWorld" par "logicEnveloppe" comme volume mère
+  pour ces trois collimateurs.
+
+Avant :
+  new G4PVPlacement(..., logicCollimator_X, "...", logicWorld, ...);
+
+Après :
+  new G4PVPlacement(..., logicCollimator_X, "...", logicEnveloppe, ...);
+
+Impact :
+  Les photons interagiront maintenant correctement avec les matériaux 
+  des collimateurs (Aluminium, Laiton, Acier inoxydable 304) et des 
+  absorptions devraient être observées dans ces volumes.
+
+Hiérarchie des volumes corrigée :
+  logicWorld
+  └── logicEnveloppeGDML (air)
+      ├── MiniX-EnveloppeTubeX-StainlessSteel304
+      ├── MiniX-CollimateurSubAluminium-Aluminium    ← Corrigé
+      ├── MiniX-CollimateurSubLaiton-Brass           ← Corrigé
+      ├── MiniX-PorteCollimateur-StainlessSteel304   ← Corrigé
+      ├── MiniX-TubeXAlumine-DialuminiumTrioxide
+      ├── MiniX-TubeXAnodeTungsten-Tungsten
+      ├── MiniX-TubeXFenetreBeryllium-Beryllium
+      ├── ScorePlane  (z = 18 mm)
+      ├── ScorePlane2 (z = 27.5 mm)
+      └── ScorePlane3 (z = 38 mm)
+
+================================================================================
+LISTE DES FICHIERS MODIFIÉS
+================================================================================
+
+  1. src/PrimaryGeneratorAction0.cc  - Ajout sortie debug [GEN]
+  2. src/PrimaryGeneratorAction1.cc  - Ajout sortie debug [GEN]
+  3. src/PrimaryGeneratorAction2.cc  - Ajout sortie debug [GEN]
+  4. src/PrimaryGeneratorAction3.cc  - Ajout sortie debug [GEN]
+  5. src/SteppingAction.cc           - fMaxTrackedEvents = 100
+  6. src/DetectorConstruction.cc     - Placement collimateurs corrigé
+
+================================================================================
+RECOMPILATION NÉCESSAIRE
+================================================================================
+
+Après ces modifications, une recompilation complète est nécessaire :
+
+  cd build
+  make clean
+  cmake ..
+  make -j4
+
+================================================================================
+FIN DE LA NOTE
+================================================================================

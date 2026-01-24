@@ -26,7 +26,7 @@ PrimaryGeneratorAction::PrimaryGeneratorAction()
 
     fSelectedAction = 2;
 
-    fParticleGun->SetParticlePosition(G4ThreeVector(0., 0., -20.));
+    fParticleGun->SetParticlePosition(G4ThreeVector(0., 0., 0.001));  // z = +1 µm par défaut
 
     fAction0 = new PrimaryGeneratorAction0(fParticleGun);
     fAction1 = new PrimaryGeneratorAction1(fParticleGun);

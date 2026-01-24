@@ -18,6 +18,7 @@
 #include <iostream>
 
 #include "SphereHit.hh"
+#include "SteppingAction.hh"  // Pour le suivi step par step
 
 extern G4long gEnterPlanePrim;
 extern G4long gLeavePlanePrim;
@@ -147,6 +148,11 @@ G4int RunAction::GetTotalInteractedInWaterSphere() const {
 
 void RunAction::BeginOfRunAction(const G4Run* run)
 {
+    // ==================== Step Tracking ====================
+    // Réinitialiser le compteur et imprimer l'en-tête du tableau
+    SteppingAction::ResetTrackedParticlesCount();
+    // =======================================================
+
     auto* am = G4AnalysisManager::Instance();
 
     #ifdef G4MULTITHREADED
@@ -298,6 +304,15 @@ void RunAction::EndOfRunAction(const G4Run*)
         }
 
         G4cout << "=======================================================\n";
+
+        // ==================== Step Tracking Summary ====================
+        G4cout << "\n================================================================================\n"
+               << "FIN DU SUIVI STEP PAR STEP - " << SteppingAction::GetTrackedParticlesCount() 
+               << " evenements suivis (max=" 
+               << SteppingAction::GetMaxTrackedParticles() << ")\n"
+               << "================================================================================\n" 
+               << G4endl;
+        // ===============================================================
 
         // 3) Écriture / fermeture du ROOT (une seule fois)
         G4cout << ThreadTag() << " [RUN] EndOfRunAction: about to Write()" << G4endl;

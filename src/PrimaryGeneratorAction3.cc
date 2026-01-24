@@ -29,20 +29,18 @@ PrimaryGeneratorAction3::PrimaryGeneratorAction3(G4ParticleGun* gun)
 
 void PrimaryGeneratorAction3::GeneratePrimaries(G4Event* anEvent){
 
-  G4cout << "case 3 fAction" << G4endl;
-
-
-  // Tirage d'un gamma
+  // Tirage d'un électron
   //
   G4ParticleDefinition*  particle = G4ParticleTable::GetParticleTable()->FindParticle("e-");
+  fParticleGun->SetParticleDefinition(particle);
 
-  // Energie des gammas
+  // Energie des électrons
   //
   fParticleGun->SetParticleEnergy(200.*keV);
 
   //vertex position fixed
   //
-  G4double x0 = 0*mm, y0 = 0*mm, z0 = -300*mm;
+  G4double x0 = 0*mm, y0 = 0*mm, z0 = 0.001*mm;  // source ponctuelle à z = +1 µm
 
   fParticleGun->SetParticlePosition(G4ThreeVector(x0,y0,z0));
 
@@ -51,12 +49,30 @@ void PrimaryGeneratorAction3::GeneratePrimaries(G4Event* anEvent){
   G4double cosAlpha = fCosAlphaMin-G4UniformRand()*(fCosAlphaMin-fCosAlphaMax);
   G4double sinAlpha = std::sqrt(1. - cosAlpha*cosAlpha);
   G4double psi = fPsiMin + G4UniformRand()*(fPsiMax - fPsiMin);
+  
+  G4double thetaDeg = std::acos(cosAlpha) / deg;
 
   G4double ux = sinAlpha*std::cos(psi),
            uy = sinAlpha*std::sin(psi),
            uz = cosAlpha;
 
   fParticleGun->SetParticleMomentumDirection(G4ThreeVector(ux,uy,uz));
+
+  // LOG: Afficher les paramètres de génération
+  // COMMENTÉ pour réduire la taille du fichier log
+  /*
+  {
+    const auto eid = anEvent ? anEvent->GetEventID() : -1;
+    G4cout << "[GEN] event=" << eid
+           << " mode=3"
+           << " pos(mm)=(" << x0/mm << "," << y0/mm << "," << z0/mm << ")"
+           << " dir=(" << ux << "," << uy << "," << uz << ")"
+           << " theta=" << thetaDeg << " deg"
+           << " E=" << fParticleGun->GetParticleEnergy()/keV << " keV"
+           << " [ELECTRON]"
+           << G4endl;
+  }
+  */
 
   fParticleGun->GeneratePrimaryVertex(anEvent);
 }

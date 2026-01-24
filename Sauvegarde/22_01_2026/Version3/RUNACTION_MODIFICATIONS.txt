@@ -1,0 +1,42 @@
+================================================================================
+                    MODIFICATIONS POUR RunAction.cc
+================================================================================
+
+1. AJOUTER l'include en haut du fichier (avec les autres includes) :
+--------------------------------------------------------------------
+
+#include "SteppingAction.hh"
+
+
+2. AJOUTER au DÉBUT de BeginOfRunAction() :
+-------------------------------------------
+
+void RunAction::BeginOfRunAction(const G4Run* run)
+{
+    // === AJOUTER ICI ===
+    // Réinitialiser le compteur de particules suivies (imprime l'en-tête)
+    SteppingAction::ResetTrackedParticlesCount();
+    // === FIN AJOUT ===
+    
+    // ... reste du code existant ...
+}
+
+
+3. (OPTIONNEL) AJOUTER à la fin de EndOfRunAction() :
+-----------------------------------------------------
+
+void RunAction::EndOfRunAction(const G4Run*)
+{
+    // ... code existant ...
+    
+    // === AJOUTER ICI (avant l'accolade fermante) ===
+    G4cout << "\n================================================================================\n"
+           << "FIN DU SUIVI - " << SteppingAction::GetTrackedParticlesCount() 
+           << " particules primaires suivies (max=" 
+           << SteppingAction::GetMaxTrackedParticles() << ")\n"
+           << "================================================================================\n" 
+           << G4endl;
+    // === FIN AJOUT ===
+}
+
+================================================================================

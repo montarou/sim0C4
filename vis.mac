@@ -16,5 +16,5 @@
 /vis/scene/add/eventID
 #/run/initialize
 
-/vis/scene/endOfEventAction accumulate 100
-/primariesgenerator/selectsource 1
+/vis/scene/endOfEventAction accumulate 10000
+/primariesgenerator/selectsource 2
