@@ -1,0 +1,1011 @@
+\documentclass[11pt,a4paper]{article}
+
+% Packages
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+% \usepackage[french]{babel}  % Décommenter si babel fonctionne sur votre système
+\usepackage{amsmath,amssymb}
+\usepackage{bm}              % Pour \bm{} (bold math)
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{siunitx}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{hyperref}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage{comment}         % Pour \begin{comment}...\end{comment}
+\usepackage{tcolorbox}       % Pour les boîtes colorées
+\usepackage{mdframed}        % Pour les cadres
+\usepackage{tikz}            % Pour les figures TikZ
+\usetikzlibrary{arrows.meta, patterns, decorations.pathreplacing, calc, positioning, shapes.geometric}
+
+% Définition des couleurs
+\definecolor{brass}{RGB}{181, 166, 66}
+\definecolor{tungsten}{RGB}{100, 100, 120}
+\definecolor{beryllium}{RGB}{200, 220, 200}
+\definecolor{aluminum}{RGB}{180, 180, 195}
+\definecolor{water}{RGB}{100, 150, 220}
+\definecolor{air}{RGB}{230, 240, 255}
+\definecolor{steel}{RGB}{160, 160, 170}
+
+
+
+
+
+% Configuration siunitx
+\sisetup{
+    locale = FR,
+    separate-uncertainty = true,
+    per-mode = symbol
+}
+
+\title{Analyse des distributions spatiales dans les plans de scoring\\
+\large Simulation Monte Carlo de transport de particules}
+\author{GM}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+
+%\tableofcontents
+\newpage
+
+\begin{tcolorbox}[colback=blue!5,colframe=blue,title=\textbf{Configuration}]
+\noindent ${\rm \; \; \; \; \; \; }$ \textbf{-} \; Analyse des \color{blue}\textbf{distributions spatiales des particules}\color{black} \;  enregistrées dans six plans de scoring positionnés à différentes distances le long de l'axe $\bm{z}$.
+\noindent ${\rm \; \; \; \; \; \; }$ \textbf{-} \; Les résultats permettent de caractériser \color{blue}\textbf{l'élargissement du faisceau}\color{black} \;  de particules primaires ainsi que la production de particules secondaires
+\end{tcolorbox}
+
+
+%==============================================================================
+\normalsize
+\noindent \begin{mdframed}[backgroundcolor=orange!20]
+\section{\Large \color{blue} \textbf{Géométrie}\color{black}}
+\end{mdframed}
+\footnotesize
+
+%==============================================================================
+\begin{figure}[H]
+\centering
+
+\begin{tikzpicture}[scale=0.038, >=Stealth]
+
+% ============================================
+% WORLD (fond)
+% ============================================
+\fill[air, opacity=0.3] (-60, -250) rectangle (220, 250);
+
+% ============================================
+% AXE Z et repères
+% ============================================
+\draw[->, thick, black] (-70, 0) -- (230, 0) node[right] {$\bm{z}$ (mm)};
+\draw[->, thick, black] (0, -60) -- (0, 60) node[above] {$\bm{x}$ (mm)};
+
+% ============================================
+% TUBE X - SOURCE (z < 0)
+% ============================================
+
+% Enveloppe tube X (acier inoxydable)
+\fill[steel, opacity=0.6] (-50, -15) rectangle (0, 15);
+\draw[thick] (-50, -15) rectangle (0, 15);
+
+% Anode Aluminium (intérieur tube)
+\fill[aluminum] (-45, -10) rectangle (-20, 10);
+\draw[thick] (-45, -10) rectangle (-20, 10);
+
+% Cible Tungstène (sur l'anode)
+\fill[tungsten] (-20, -8) rectangle (-18, 8);
+\draw[thick] (-20, -8) rectangle (-18, 8);
+
+% Fenêtre Béryllium (sortie tube)
+\fill[beryllium] (-5, -12) rectangle (0, 12);
+\draw[thick] (-5, -12) rectangle (0, 12);
+
+% Label tube X
+\node[above, font=\footnotesize] at (-25, 17) {\textbf{Tube X}};
+
+% ============================================
+% COLLIMATEUR EN LAITON
+% ============================================
+
+% Corps du collimateur (z = 0 à ~15 mm)
+\fill[brass] (0, 5) rectangle (15, 25);
+\fill[brass] (0, -25) rectangle (15, -5);
+\draw[thick] (0, 5) -- (15, 5);
+\draw[thick] (0, -5) -- (15, -5);
+\draw[thick] (0, 25) rectangle (15, 5);
+\draw[thick] (0, -25) rectangle (15, -5);
+
+% Ouverture du collimateur (1 mm = rayon 0.5 mm, exagéré pour visibilité)
+\fill[air] (0, -5) rectangle (15, 5);
+
+% Annotation collimateur
+\draw[<->, thick] (7.5, -5) -- (7.5, 5);
+\node[right, font=\scriptsize] at (8, 0) {$\varnothing$ 1 mm};
+
+% Label collimateur
+\node[above, font=\footnotesize, brass] at (7.5, 27) {\textbf{Collimateur}};
+\node[above, font=\footnotesize, brass] at (7.5, 22) {\textbf{(Laiton)}};
+
+% ============================================
+% PLANS DE SCORING
+% ============================================
+
+% Plan 1 (z = 18 mm)
+\draw[red, thick] (18, -25) -- (18, 25);
+\node[above, red, font=\tiny] at (18, 26) {\textbf{P1}};
+
+% Plan 2 (z = 28 mm)
+\draw[red, thick] (28, -25) -- (28, 25);
+\node[above, red, font=\tiny] at (28, 26) {\textbf{P2}};
+
+% Plan 3 (z = 38 mm)
+\draw[red, thick] (38, -25) -- (38, 25);
+\node[above, red, font=\tiny] at (38, 26) {\textbf{P3}};
+
+% Plan 4 (z = 68 mm)
+\draw[red, thick] (68, -25) -- (68, 25);
+\node[above, red, font=\tiny] at (68, 26) {\textbf{P4}};
+
+% Plan 5 (z = 118 mm)
+\draw[red, thick] (118, -25) -- (118, 25);
+\node[above, red, font=\tiny] at (118, 26) {\textbf{P5}};
+
+% Plan 6 (z = 168 mm)
+\draw[red, thick] (168, -25) -- (168, 25);
+\node[above, red, font=\tiny] at (168, 26) {\textbf{P6}};
+
+% ============================================
+% CUBE D'EAU (WaterCube)
+% ============================================
+
+% Cube : centre z=190, entrée z=180, sortie z=200, demi-côté ~10 mm
+\fill[water, opacity=0.5] (180, -10) rectangle (200, 10);
+\draw[thick, blue] (180, -10) rectangle (200, 10);
+
+% Label cube
+\node[below, font=\footnotesize, blue] at (190, -12) {\textbf{WaterCube}};
+
+% ============================================
+% SPHERE D'EAU (WaterSphere) - rayon 3 mm, centre z=185
+% ============================================
+
+\fill[water, opacity=0.8] (185, 0) circle (3);
+\draw[thick, blue!70!black] (185, 0) circle (3);
+
+% Annotation rayon
+\draw[<->, thick] (185, 0) -- (185, 3);
+\node[right, font=\scriptsize] at (185.5, 1.5) {\textbf{r=3}};
+
+% ============================================
+% FAISCEAU (représentation schématique)
+% ============================================
+
+% Cône de faisceau divergent
+\fill[yellow, opacity=0.2] (0, 0) -- (18, -2) -- (18, 2) -- cycle;
+\fill[yellow, opacity=0.15] (18, -2) -- (168, -15) -- (168, 15) -- (18, 2) -- cycle;
+
+% Axe du faisceau
+\draw[orange, thick, dashed] (0, 0) -- (200, 0);
+
+% ============================================
+% COTES ET ANNOTATIONS
+% ============================================
+
+% Cotes en z
+\draw[<->, gray] (0, -40) -- (18, -40);
+\node[below, gray, font=\tiny] at (9, -40) {18};
+
+\draw[<->, gray] (18, -45) -- (168, -45);
+\node[below, gray, font=\tiny] at (93, -45) {150 mm};
+
+\draw[<->, gray] (168, -40) -- (185, -40);
+\node[below, gray, font=\tiny] at (176.5, -40) {17};
+
+% Position de la sphère
+\draw[gray, dashed] (185, -35) -- (185, -10);
+\node[below, gray, font=\tiny] at (185, -35) {z=185};
+
+% ============================================
+% LÉGENDE
+% ============================================
+
+\node[anchor=north west, font=\small\bfseries] at (-55, -55) {\textbf{Légende} :};
+
+% Entrées de légende
+\fill[steel, opacity=0.6] (-55, -65) rectangle (-45, -60);
+\draw[thick] (-55, -65) rectangle (-45, -60);
+\node[right, font=\scriptsize] at (-43, -62.5) {\textbf{Acier inox. (tube X)}};
+
+\fill[aluminum] (-55, -75) rectangle (-45, -70);
+\draw[thick] (-55, -75) rectangle (-45, -70);
+\node[right, font=\scriptsize] at (-43, -72.5) {\textbf{Aluminium (anode)}};
+
+\fill[tungsten] (-55, -85) rectangle (-45, -80);
+\draw[thick] (-55, -85) rectangle (-45, -80);
+\node[right, font=\scriptsize] at (-43, -82.5) {\textbf{Tungstène (cible)}};
+
+\fill[beryllium] (-55, -95) rectangle (-45, -90);
+\draw[thick] (-55, -95) rectangle (-45, -90);
+\node[right, font=\scriptsize] at (-43, -92.5) {\textbf{Béryllium (fenêtre)}};
+
+\fill[brass] (50, -65) rectangle (60, -60);
+\draw[thick] (50, -65) rectangle (60, -60);
+\node[right, font=\scriptsize] at (62, -62.5) {\textbf{Laiton (collimateur)}};
+
+\fill[water, opacity=0.5] (50, -75) rectangle (60, -70);
+\draw[thick, blue] (50, -75) rectangle (60, -70);
+\node[right, font=\scriptsize] at (62, -72.5) {\textbf{Eau (cube + sphère)}};
+
+\draw[red, thick] (50, -82.5) -- (60, -82.5);
+\node[right, font=\scriptsize] at (62, -82.5) {\textbf{Plans de scoring}};
+
+\draw[orange, thick, dashed] (50, -92.5) -- (60, -92.5);
+\node[right, font=\scriptsize] at (62, -92.5) {\textbf{Axe du faisceau}};
+
+\end{tikzpicture}
+\captionsetup{labelformat=empty}
+\caption{Coupe longitudinale (plan $\bm{xz}$) de la géométrie Geant4. Le faisceau de rayons X est généré dans le tube X (gauche), traverse le collimateur en laiton, puis les six plans de scoring (P1--P6) avant d'atteindre la sphère d'eau cible.}
+\end{figure}
+
+\noindent Cette analyse porte sur les données issues d'une simulation Monte Carlo de transport de particules, vraisemblablement réalisée avec Geant4. Six plans de scoring ont été positionnés perpendiculairement à l'axe de propagation du faisceau ($\bm{z}$) aux positions suivantes :\\
+
+\begin{equation*}
+z_i \in \{18, 28, 38, 68, 118, 168\} \, \si{mm}
+\end{equation*}
+
+\noindent Les plans de scoring enregistrent les coordonnées d'impact $(\bm{x}, \bm{y})$ de chaque particule traversant le plan, ainsi que l'identifiant du parent (\texttt{parentID}) permettant de distinguer les particules primaires (\texttt{parentID = 0}) des particules secondaires (\texttt{parentID $\neq$ 0}).\\
+
+\noindent Un cercle de référence de rayon $\bm{r} = \SI{3}{mm}$ est représenté sur les figures, correspondant vraisemblablement à la projection d'une sphère cible dans le dispositif expérimental simulé.\\
+
+
+%==============================================================================
+\normalsize
+\noindent \begin{mdframed}[backgroundcolor=orange!20]
+\section{\Large \color{blue} \textbf{Source}\color{black}}
+\end{mdframed}
+\footnotesize
+%==============================================================================
+
+%==============================================================================
+\normalsize
+\noindent \begin{mdframed}[backgroundcolor=orange!20]
+\section{\Large \color{blue} \textbf{Collimateur 4 mm}\color{black}}
+\end{mdframed}
+\footnotesize
+%==============================================================================
+
+%===============================================================================
+\normalsize
+\noindent \begin{mdframed}[backgroundcolor=orange!20]
+\subsection{\color{blue}\textbf{Statistiques globales}\color{black}}
+\end{mdframed}
+\footnotesize
+%===============================================================================
+\medskip
+
+\normalsize
+\noindent \color{blue}\textbf{Comptage des particules par plan}\color{black}
+\footnotesize
+\medskip
+
+
+\noindent Le tableau suivant présente les statistiques complètes pour chaque plan de scoring.\\
+
+\begin{table}[H]
+\centering
+\captionsetup{labelformat=empty}
+\caption{\footnotesize Statistiques des particules enregistrées dans chaque plan de scoring}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+\footnotesize Plan &\footnotesize Position $z$ &\footnotesize $N_{\text{total}}$ &\footnotesize $N_{\text{prim}}$ &\footnotesize $N_{\text{sec}}$ &\footnotesize Fraction sec. \\
+     & (mm) & & & & (\%) \\
+\midrule
+\footnotesize ScorePlane 1 &\footnotesize 18  &\footnotesize \num{138572} &\footnotesize \num{138512} &\footnotesize 60 &\footnotesize 0.043 \\
+\footnotesize ScorePlane 2 &\footnotesize 28  &\footnotesize \num{136304} &\footnotesize \num{136265} &\footnotesize 39 &\footnotesize 0.029 \\
+\footnotesize ScorePlane 3 &\footnotesize 38  &\footnotesize \num{133993} &\footnotesize \num{133950} &\footnotesize 43 &\footnotesize 0.032 \\
+\footnotesize ScorePlane 4 &\footnotesize 68  &\footnotesize \num{127781} &\footnotesize \num{127730} &\footnotesize 51 &\footnotesize 0.040 \\
+\footnotesize ScorePlane 5 &\footnotesize 118 &\footnotesize \num{119445} &\footnotesize \num{119397} &\footnotesize 48 &\footnotesize 0.040 \\
+\footnotesize ScorePlane 6 &\footnotesize 168 &\footnotesize \num{112691} &\footnotesize \num{112650} &\footnotesize 41 &\footnotesize 0.036 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\normalsize
+\noindent \color{blue}\textbf{Atténuation du faisceau}\color{black}
+\footnotesize
+\medskip
+
+\noindent L'évolution du nombre de particules primaires avec la distance peut être analysée. Entre le premier et le dernier plan de scoring, on observe une réduction de :\\
+
+\begin{equation*}
+\bm{\Delta N_{\text{prim}}} = \bm{N_{\text{prim}}^{(1)}} - \bm{N_{\text{prim}}^{(6)}} = \bm{138512} - \bm{112650} = \num{25862} \text{ particules}
+\end{equation*}
+
+\noindent Ce qui correspond à une atténuation relative de :\\
+
+\begin{equation*}
+\frac{\bm{\Delta N_{\text{prim}}}}{\bm{N_{\text{prim}}^{(1)}}} = \frac{\bm{25862}}{\bm{138512}} \approx \bm{}18.7\%
+\end{equation*}
+
+\noindent Cette atténuation peut être attribuée à plusieurs mécanismes physiques :\\
+\begin{itemize}
+\item Absorption dans les matériaux traversés
+\item Diffusion hors de l'acceptance géométrique des plans de scoring ($\pm\SI{25}{mm}$)
+\item Réactions nucléaires convertissant les primaires en secondaires
+\end{itemize}
+
+\normalsize
+\noindent \color{blue}\textbf{Production de particules secondaires}\color{black}
+\footnotesize
+\medskip
+
+\noindent Le nombre de particules secondaires reste remarquablement faible et stable, variant entre 39 et 60 particules selon le plan. La fraction de secondaires ne dépasse jamais 0.05\% du flux total. Cette faible production suggère \\
+\begin{itemize}
+\item Un matériau cible de faible numéro atomique $\bm{Z}$
+\item Des particules primaires de relativement basse énergie
+\item Une faible section efficace de production de secondaires dans les conditions simulées
+\end{itemize}
+
+%===============================================================================
+\normalsize
+\noindent \begin{mdframed}[backgroundcolor=orange!20]
+\subsection{\color{blue}\textbf{Analyse des distributions spatiales}\color{black}}
+\end{mdframed}
+\footnotesize
+%===============================================================================
+\medskip
+
+\normalsize
+\noindent \color{blue}\textbf{Distributions 2D (vues LEGO)}\color{black}
+\footnotesize
+\medskip
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.6\textwidth]{Figures/scoring_planes_all_4mm.png}
+\captionsetup{labelformat=empty}
+\caption{\footnotesize Distribution 2D LEGO, toutes particules}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.6\textwidth]{Figures/scoring_planes_primary_4mm.png}
+\captionsetup{labelformat=empty}
+\caption{\footnotesize Distribution 2D LEGO, primaires uniquement}
+\end{figure}
+
+%\begin{figure}[H]
+%\centering
+%\includegraphics[width=0.6\textwidth]{Figures/scoring_planes_secondary_4mm.png}
+%\captionsetup{labelformat=empty}
+%\caption{\footnotesize Distribution 2D LEGO, secondaires uniquement}
+%\end{figure}
+
+\noindent Les figures LEGO présentent les distributions bidimensionnelles $\bm{N}(\bm{x}, \bm{y})$ avec une échelle logarithmique sur l'axe $\bm{z}$ (comptages). Cette représentation permet de visualiser simultanément le pic central intense et les queues de distribution de faible statistique.\\
+
+\normalsize
+\noindent \color{blue}\textbf{Évolution de la distribution des primaires}\color{black}
+\footnotesize
+\medskip
+
+\noindent L'analyse des histogrammes LEGO révèle une évolution caractéristique :\\
+
+\begin{enumerate}
+\item \textbf{Plans 1--2} ($z = 18$--$\SI{28}{mm}$) : Distribution très concentrée, pic central dépassant $10^4$ coups/bin. La forme est quasi-gaussienne avec une largeur à mi-hauteur de l'ordre de quelques millimètres.
+\item \textbf{Plan 3} ($z = \SI{38}{mm}$) : Début visible de l'élargissement du faisceau. Le pic central diminue en intensité tandis que les ailes se développent.
+\item \textbf{Plans 4--5} ($z = 68$--$\SI{118}{mm}$) : Élargissement prononcé. La distribution prend une forme en plateau avec des bords bien définis, caractéristique d'une distribution uniforme dans un disque.
+\item \textbf{Plan 6} ($z = \SI{168}{mm}$) : Distribution quasi-uniforme sur un disque de rayon $\approx \SI{20}{mm}$. Le pic central a pratiquement disparu, avec des comptages de l'ordre de $10^1$--$10^2$ coups/bin.
+\end{enumerate}
+
+\normalsize
+\noindent \color{blue}\textbf{Distribution des secondaires}\color{black}
+\footnotesize
+\medskip
+
+\noindent Les particules secondaires présentent une distribution spatiale différente \\
+
+\begin{itemize}
+\item Aux premiers plans, concentration près de l'axe du faisceau (zone d'interaction maximale)
+\item Aux plans éloignés, distribution plus étalée reflétant la diffusion angulaire lors de leur création
+\item Statistique très faible limitant l'interprétation détaillée
+\end{itemize}
+
+\normalsize
+\noindent \color{blue}\textbf{Distributions 2D (vues COLZ)}\color{black}
+\footnotesize
+\medskip
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.6\textwidth]{Figures/scoring_planes_colz_4mm.png}
+\captionsetup{labelformat=empty}
+\caption{\footnotesize Vue de dessus COLZ, toutes particules}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.6\textwidth]{Figures/scoring_planes_colz_primaries_4mm.png}
+\captionsetup{labelformat=empty}
+\caption{\footnotesize Vue de dessus COLZ, primaires}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.6\textwidth]{Figures/scoring_planes_colz_secondaries_4mm.png}
+\captionsetup{labelformat=empty}
+\caption{\footnotesize Vue de dessus COLZ, secondaires}
+\end{figure}
+
+
+\noindent Les représentations en palette de couleurs (COLZ) offrent une vue de dessus permettant de mieux apprécier la géométrie de la distribution. Le cercle rouge de rayon $\SI{3}{mm}$ sert de référence spatiale.\\
+
+\normalsize
+\noindent \color{blue}\textbf{Observations principales}\color{black}
+\footnotesize
+\medskip
+
+\begin{itemize}
+\item \textbf{Plans 1--2} : La quasi-totalité des particules est contenue dans le cercle de référence de $\SI{3}{mm}$. Distribution circulaire symétrique centrée sur l'origine.
+\item \textbf{Plan 3} : Le faisceau commence à déborder du cercle de référence. On observe un halo diffus autour du cœur intense.  
+\item \textbf{Plans 4--6} : Le cercle de référence ne contient plus qu'une fraction minoritaire des particules. La distribution couvre progressivement tout le plan de scoring.
+\end{itemize}
+
+\normalsize
+\noindent \color{blue}\textbf{Symétrie azimutale}\color{black}
+\footnotesize
+\medskip
+
+\noindent La symétrie circulaire observée dans tous les plans confirme :\\
+
+\begin{itemize}
+\item L'alignement correct du faisceau avec l'axe $\bm{z}$
+\item L'absence de champ magnétique transverse ou d'asymétrie géométrique
+\item Un faisceau incident de profil circulaire symétrique
+\end{itemize}
+
+%===============================================================================
+\normalsize
+\noindent \begin{mdframed}[backgroundcolor=orange!20]
+\subsection{\color{blue}\textbf{Analyse des distributions radiales}\color{black}}
+\end{mdframed}
+\footnotesize
+%===============================================================================
+\medskip
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.6\textwidth]{Figures/scoring_planes_radial_4mm.png}
+\captionsetup{labelformat=empty}
+\caption{\footnotesize Distributions radiales $N(r)$}
+\end{figure}
+\normalsize
+\noindent \color{blue}\textbf{Définition et méthode}\color{black}
+\footnotesize
+\medskip
+
+\noindent La distribution radiale $\bm{N}(\bm{r})$ est obtenue par projection azimutale :
+
+\begin{equation*}
+\bm{r}= \sqrt{\bm{x^2} + \bm{y^2}}
+\end{equation*}
+
+\noindent Cette représentation permet de quantifier l'élargissement du faisceau indépendamment de l'angle azimutal. \\
+
+\normalsize
+\noindent \color{blue}\textbf{Évolution avec la distance}\color{black}
+\footnotesize
+\medskip
+
+\noindent Le tableau suivant présente les comptages dans la région $\bm{r} < \SI{3}{mm}$ pour chaque plan\\
+
+\begin{table}[H]
+\centering
+\captionsetup{labelformat=empty}
+\caption{Fraction des particules dans la zone centrale ($\bm{r} < \SI{3}{mm}$)}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+\footnotesize Plan &\footnotesize Position $\bm{z}$ &\footnotesize $\bm{N_{\text{total}}}$ & \footnotesize $\bm{N_{r<3\text{mm}}}$ &\footnotesize Fraction &\footnotesize 
+$\bm{r}_{\bm{\text{eff}}}$ estimé \\
+     &\footnotesize (mm) &\footnotesize & &\footnotesize (\%) & (mm) \\
+\midrule
+\footnotesize ScorePlane 1 &\footnotesize 18  &\footnotesize \num{138572} &\footnotesize \num{138550} &\footnotesize 99.98 &\footnotesize $\lesssim 3$ \\
+\footnotesize ScorePlane 2 &\footnotesize 28  &\footnotesize \num{136304} &\footnotesize \num{135679} &\footnotesize 99.54 &\footnotesize $\approx 3$ \\
+\footnotesize ScorePlane 3 &\footnotesize 38  &\footnotesize \num{133993} &\footnotesize \num{81903}  & \footnotesize61.12 &\footnotesize $\approx 5$ \\
+\footnotesize ScorePlane 4 &\footnotesize 68  &\footnotesize \num{127781} &\footnotesize \num{24175}  &\footnotesize 18.92 &\footnotesize $\approx 8$ \\
+\footnotesize ScorePlane 5 &\footnotesize 118 &\footnotesize \num{119445} &\footnotesize \num{7464}   &\footnotesize 6.25  &\footnotesize $\approx 12$ \\
+\footnotesize ScorePlane 6 &\footnotesize 168 &\footnotesize \num{112691} &\footnotesize \num{3489}   &\footnotesize3.10   &\footnotesize $\approx 17$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\normalsize
+\noindent \color{blue}\textbf{Caractérisation de l'élargissement}\color{black}
+\footnotesize
+\medskip
+
+\noindent L'évolution de la fraction de particules dans le cercle de $\SI{3}{mm}$ montre une décroissance rapide :\\
+
+\begin{itemize}
+\item Passage de 99.98\% à 3.10\% entre les plans extrêmes
+\item Transition brutale entre les plans 2 et 4 (de 99.5\% à 19\%)
+\end{itemize}
+
+\noindent Cette évolution est cohérente avec un mécanisme de diffusion multiple (multiple scattering) dans un matériau, où l'écart-type angulaire $\theta_0$ s'accumule avec l'épaisseur traversée selon :\\
+
+\begin{equation*}
+\bm{\sigma_r(z)} \approx \bm{z} \cdot \bm{\theta_{\text{RMS}}}
+\end{equation*}
+
+\normalsize
+\noindent \color{blue}\textbf{Profil de la distribution radiale}\color{black}
+\footnotesize
+\medskip
+
+\noindent L'analyse des histogrammes radiaux montre une transition de forme :\\
+
+\begin{enumerate}
+\item \textbf{Plan 1} : Pic étroit à $\bm{r} \approx 0$ avec décroissance rapide. Distribution proche d'une gaussienne $\exp(-\bm{r^2}/\bm{2\sigma^2})$.
+\item \textbf{Plans 2--3} : Élargissement progressif avec apparition d'une queue à grand $\bm{r}$. 
+\item \textbf{Plans 4--6} : Plateau de distribution pour $\bm{r} < \bm{r_{\text{max}}}$ puis coupure. La forme tend vers une distribution uniforme dans un disque : $\bm{N}(\bm{r}) \propto \bm{r}$ pour $\bm{r} < \bm{R_{\text{max}}}$.
+\end{enumerate}
+
+\normalsize
+\noindent \color{blue}\textbf{Conclusion}\color{black}
+\footnotesize
+\medskip
+
+\noindent L'analyse des données des six plans de scoring a permis de caractériser :\\
+
+\begin{enumerate}
+\item \textbf{L'atténuation du faisceau primaire} : Réduction de 18.7\% du flux entre $\bm{z} = \SI{18}{mm}$ et $\bm{z} = \SI{168}{mm}$, indiquant une absorption modérée dans le dispositif.
+\item \textbf{L'élargissement spatial} : Transition d'une distribution gaussienne étroite ($\bm{\sigma} \lesssim \SI{1}{mm}$) vers une distribution quasi-uniforme dans un disque de $\SI{20}{mm}$ de rayon, caractéristique de la diffusion multiple. 
+\item \textbf{La faible production de secondaires} : Moins de 0.05\% du flux total, suggérant des conditions de faible production (basse énergie ou matériau de faible $\bm{Z}$). 
+\item \textbf{La symétrie azimutale} : Parfaitement préservée à travers tous les plans, confirmant un alignement correct et l'absence de champs transverses.
+\end{enumerate}
+
+\noindent Ces résultats fournissent une base quantitative pour la validation du code de simulation et l'optimisation de la configuration expérimentale.
+
+%==============================================================================
+\normalsize
+\noindent \begin{mdframed}[backgroundcolor=orange!20]
+\section{\Large \color{blue} \textbf{Collimateur 1 mm}\color{black}}
+\end{mdframed}
+\footnotesize
+%==============================================================================
+
+%===============================================================================
+\normalsize
+\noindent \begin{mdframed}[backgroundcolor=orange!20]
+\subsection{\color{blue}\textbf{Statistiques globales}\color{black}}
+\end{mdframed}
+\footnotesize
+%===============================================================================
+\medskip
+
+\normalsize
+\noindent \color{blue}\textbf{Transmission à travers le collimateur}\color{black}
+\footnotesize
+\medskip
+
+\noindent Le collimateur de 1 mm présente une transmission extrêmement sélective :\\
+
+\begin{equation*}
+\bm{\text{Transmission}} = \frac{\bm{N_{\text{Plan 1}}}}{\bm{N_{\text{primaires}}}} = \frac{\num{8918}}{\num{10000000}} = \bm{0.089}\%
+\end{equation*}
+
+\noindent Cette valeur est environ \textbf{15 fois inférieure} à celle obtenue avec le collimateur de 4 mm ($\approx 1.4\%$), ce qui est cohérent avec le rapport des surfaces d'ouverture :\\
+
+\begin{equation*}
+\frac{\bm{S_{4\text{mm}}}}{\bm{S_{1\text{mm}}}} = \frac{\bm{\pi} \times \bm{2^2}}{\bm{\pi} \times \bm{0.5^2}} = \bm{16}
+\end{equation*}
+
+\normalsize
+\noindent \color{blue}\textbf{Comptage des particules par plan}\color{black}
+\footnotesize
+\medskip
+
+\begin{table}[H]
+\centering
+\captionsetup{labelformat=empty}
+\caption{\footnotesize Statistiques des particules enregistrées dans chaque plan de scoring}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+\footnotesize Plan &\footnotesize Position $\bm{z}$ &\footnotesize $\bm{N_{\text{total}}}$ &\footnotesize $\bm{N_{\text{prim}}}$ &\footnotesize $\bm{N_{\text{sec}}}$ &\footnotesize Fraction sec. \\
+     &\footnotesize (mm) & & & &\footnotesize (\%) \\
+\midrule
+\footnotesize ScorePlane 1&\footnotesize 18 &\footnotesize \num{8918}&\footnotesize \num{8915}&\footnotesize 3&\footnotesize 0.034 \\
+\footnotesize ScorePlane 2&\footnotesize 28 &\footnotesize \num{8791}&\footnotesize \num{8789}&\footnotesize 2&\footnotesize 0.023 \\
+\footnotesize ScorePlane 3&\footnotesize 38 &\footnotesize \num{8644}&\footnotesize \num{8643}&\footnotesize 1&\footnotesize 0.012 \\
+\footnotesize ScorePlane 4&\footnotesize 68 &\footnotesize \num{8257}&\footnotesize \num{8256}&\footnotesize 1&\footnotesize 0.012 \\
+\footnotesize ScorePlane 5&\footnotesize 118&\footnotesize \num{7746}&\footnotesize \num{7744}&\footnotesize 2&\footnotesize 0.026 \\
+\footnotesize ScorePlane 6&\footnotesize 168&\footnotesize \num{7325}&\footnotesize \num{7324}&\footnotesize 1&\footnotesize 0.014 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\normalsize
+\noindent \color{blue}\textbf{Atténuation du faisceau}\color{black}
+\footnotesize
+\medskip
+
+\noindent L'évolution du nombre de particules primaires avec la distance montre une atténuation progressive :\\
+
+\begin{equation*}
+\bm{\Delta} \bm{N_{\text{prim}}} = \bm{N_{\text{prim}}^{(1)}} - \bm{N_{\text{prim}}^{(6)}} = \num{8915} - \num{7324} = \num{1591} \text{ particules}
+\end{equation*}
+
+\noindent Ce qui correspond à une atténuation relative de :\\
+
+\begin{equation*}
+\frac{\bm{\Delta} \bm{N_{\text{prim}}}}{\bm{N_{\text{prim}}^{(1)}}} = \frac{\num{1591}}{\num{8915}} \approx \bm{17.8}\%
+\end{equation*}
+
+\noindent Cette atténuation est comparable à celle observée avec le collimateur 4 mm (18.7\%), indiquant que les mécanismes de perte (diffusion hors acceptance, absorption) sont similaires indépendamment de l'ouverture du collimateur.\\
+
+\normalsize
+\noindent \color{blue}\textbf{Pertes par matériau}\color{black}
+\footnotesize
+\medskip
+
+\noindent D'après le fichier log de la simulation, les pertes de particules se répartissent comme suit :\\
+
+\begin{table}[H]
+\centering
+\captionsetup{labelformat=empty}
+\caption{\footnotesize Répartition des pertes par matériau}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+\footnotesize \textbf{Matériau} &\footnotesize \textbf{Particules perdues} &\footnotesize \textbf{Fraction} \\
+\midrule
+\footnotesize Brass (laiton) &\footnotesize \num{8255279} &\footnotesize 82.6\% \\
+\footnotesize Aluminium &\footnotesize \num{1106601} &\footnotesize 11.1\% \\
+\footnotesize Béryllium &\footnotesize \num{552718} &\footnotesize 5.5\% \\
+\footnotesize Air &\footnotesize \num{24180} &\footnotesize 0.24\% \\
+\footnotesize Tungstène &\footnotesize \num{19191} &\footnotesize 0.19\% \\
+\footnotesize Acier inoxydable 304 & \num{16022} &\footnotesize 0.16\% \\
+\footnotesize $\text{Al}_2\text{O}_3$ &\footnotesize \num{17615} &\footnotesize 0.18\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\noindent La majorité des pertes (82.6\%) se produit dans le \textbf{collimateur en laiton}, ce qui est attendu pour un collimateur de si faible ouverture.\\
+
+\normalsize
+\noindent \color{blue}\textbf{Production de particules secondaires}\color{black}
+\footnotesize
+\medskip
+
+\noindent Le nombre de particules secondaires est \textbf{extrêmement faible} : entre 1 et 3 particules par plan, soit un total d'environ 10 secondaires pour l'ensemble de la simulation. Cette production négligeable ($<0.04\%$) indique :\\
+
+\begin{itemize}
+\item Des photons X de relativement basse énergie
+\item Une faible section efficace de production de paires ou de réactions photonucléaires
+\item Un trajet dans l'air avec peu d'interactions
+\end{itemize}
+
+%===============================================================================
+\normalsize
+\noindent \begin{mdframed}[backgroundcolor=orange!20]
+\subsection{\color{blue}\textbf{Analyse des distributions spatiales}\color{black}}
+\end{mdframed}
+\footnotesize
+%===============================================================================
+\medskip
+
+
+\normalsize
+\noindent \color{blue}\textbf{Distributions 2D (vues LEGO)}\color{black}
+\footnotesize
+\medskip
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.6\textwidth]{Figures/scoring_planes_all_1mm.png}
+\captionsetup{labelformat=empty}
+\caption{\footnotesize Distribution 2D LEGO, toutes particules}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.6\textwidth]{Figures/scoring_planes_primary_1mm.png}
+\captionsetup{labelformat=empty}
+\caption{\footnotesize Distribution 2D LEGO, primaires uniquement}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.6\textwidth]{Figures/scoring_planes_secondary_1mm.png}
+\captionsetup{labelformat=empty}
+\caption{\footnotesize Distribution 2D LEGO, secondaires uniquement}
+\end{figure}
+ 
+\noindent Les figures LEGO présentent les distributions bidimensionnelles $\bm{}N(\bm{}x, \bm{}y)$ avec une échelle logarithmique sur l'axe vertical (comptages).
+
+\noindent L'analyse des histogrammes LEGO révèle une évolution caractéristique très différente du cas 4 mm :
+
+\begin{enumerate}
+\item \textbf{Plans 1--3} ($\bm{z} = \bm{18}$--$\SI{38}{mm}$) : Distribution \textbf{extrêmement concentrée}. Pic central atteignant $10^3$--$10^4$ coups/bin, confiné dans une zone de $\sim\SI{1}{mm}$ de rayon. Les ailes sont quasiment inexistantes.
+\item \textbf{Plan 4} ($\bm{z} = \SI{68}{mm}$) : Début d'élargissement visible. Le pic central reste dominant mais un halo diffus apparaît jusqu'à $r \approx \SI{10}{mm}$.
+\item \textbf{Plans 5--6} ($\bm{z} = \bm{118}$--$\SI{168}{mm}$) : Élargissement progressif mais \textbf{le pic central persiste}. Contrairement au cas 4 mm où la distribution devient quasi-uniforme, ici le faisceau conserve un cœur intense entouré d'un halo.
+\end{enumerate}
+
+\noindent Les particules secondaires sont si peu nombreuses (1--3 par plan) qu'aucune analyse statistique significative n'est possible. Les quelques événements observés sont localisés près de l'axe du faisceau.
+
+\normalsize
+\noindent \color{blue}\textbf{Distributions 2D (vues COLZ)}\color{black}
+\footnotesize
+\medskip
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.6\textwidth]{Figures/scoring_planes_colz_1mm.png}
+\captionsetup{labelformat=empty}
+\caption{\footnotesize Vue de dessus COLZ, toutes particules}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.6\textwidth]{Figures/scoring_planes_colz_primaries_1mm.png}
+\captionsetup{labelformat=empty}
+\caption{\footnotesize Vue de dessus COLZ, primaires}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.6\textwidth]{Figures/scoring_planes_colz_secondaries_1mm.png}
+\captionsetup{labelformat=empty}
+\caption{\footnotesize Vue de dessus COLZ, secondaires}
+\end{figure}
+
+\noindent Les représentations en palette de couleurs offrent une vue de dessus des distributions. Le cercle rouge de rayon $\SI{3}{mm}$ correspond à la projection de la sphère d'eau cible.
+
+\begin{itemize}
+\item \textbf{Plans 1--4} : La \textbf{quasi-totalité} des particules reste contenue dans le cercle de référence de $\SI{3}{mm}$. La distribution est ponctuelle, parfaitement centrée sur l'origine.  
+\item \textbf{Plan 5} ($\bm{z} = \SI{118}{mm}$) : Le faisceau commence à déborder légèrement du cercle de référence, mais le cœur reste intense et bien défini. 
+\item \textbf{Plan 6} ($\bm{z} = \SI{168}{mm}$) : Distribution bimodale apparente : un cœur intense dans le cercle de $\SI{3}{mm}$ (47.8\% des particules) et un halo diffus s'étendant jusqu'à $\bm{r} \approx \SI{15}{mm}$.
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\captionsetup{labelformat=empty}
+\caption{\footnotesize Comparaison des distributions spatiales (1 mm vs 4 mm)}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\footnotesize \textbf{Plan} & \footnotesize\textbf{Position $\bm{z}$} &\footnotesize \textbf{Fraction $\bm{r}<\SI{3}{mm}$ (1 mm)} &\footnotesize \textbf{Fraction $\bm{r}<\SI{3}{mm}$ (4 mm)} \\
+\midrule
+\footnotesize 1&\footnotesize \SI{18}{mm} &\footnotesize 99.99\%&\footnotesize 99.98\% \\
+\footnotesize 2&\footnotesize \SI{28}{mm} &\footnotesize 99.86\%&\footnotesize 99.54\% \\
+\footnotesize 3&\footnotesize \SI{38}{mm} &\footnotesize 99.75\%&\footnotesize 61.12\% \\
+\footnotesize 4&\footnotesize \SI{68}{mm} &\footnotesize 99.50\%&\footnotesize 18.92\% \\
+\footnotesize 5&\footnotesize \SI{118}{mm}&\footnotesize 96.64\%&\footnotesize 6.25\% \\
+\footnotesize 6&\footnotesize \SI{168}{mm}&\footnotesize \textbf{47.81\%}&\footnotesize 3.10\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\noindent Cette comparaison met en évidence la \textbf{supériorité du collimateur 1 mm} pour maintenir un faisceau collimaté : au plan 6, près de la moitié des particules restent dans le cercle cible, contre seulement 3\% avec le collimateur 4 mm.
+
+\normalsize
+\noindent \color{blue}\textbf{Symétrie azimutale}\color{black}
+\footnotesize
+\medskip
+
+\noindent La symétrie circulaire est parfaitement préservée dans tous les plans, confirmant 
+
+\begin{itemize}
+\item L'alignement correct du faisceau avec l'axe $\bm{z}$
+\item L'absence de champ magnétique transverse
+\item La circularité de l'ouverture du collimateur
+\end{itemize}
+
+%===============================================================================
+\normalsize
+\noindent \begin{mdframed}[backgroundcolor=orange!20]
+\subsection{\color{blue}\textbf{Analyse des distributions radiales}\color{black}}
+\end{mdframed}
+\footnotesize
+%===============================================================================
+\medskip
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.6\textwidth]{Figures/scoring_planes_radial_1mm.png}
+\captionsetup{labelformat=empty}
+\caption{\footnotesize Distributions radiales $N(r)$}
+\end{figure}
+
+
+\normalsize
+\noindent \color{blue}\textbf{Définition et méthode}\color{black}
+\footnotesize
+\medskip
+
+\noindent La distribution radiale $\bm{N}(\bm{r})$ est obtenue par projection azimutale :
+
+\begin{equation*}
+\bm{r} = \sqrt{\bm{x^2} + \bm{y^2}}
+\end{equation*}
+
+\normalsize
+\noindent \color{blue}\textbf{Évolution avec la distance}\color{black}
+\footnotesize
+\medskip
+
+\begin{table}[H]
+\centering
+\captionsetup{labelformat=empty}
+\caption{\footnotesize Fraction des particules dans la zone centrale ($\bm{r} < \SI{3}{mm}$)}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+\footnotesize Plan&\footnotesize Position $\bm{z}$&\footnotesize $\bm{N_{\text{total}}}$& \footnotesize $\bm{N_{r<3\text{mm}}}$&\footnotesize Fraction &\footnotesize $\bm{r_{\text{eff}}}$ estimé \\
+     &\footnotesize (mm)& & &\footnotesize (\%)&\footnotesize (mm) \\
+\midrule
+\footnotesize ScorePlane 1&\footnotesize 18&\footnotesize \num{8918}&\footnotesize \num{8917}&\footnotesize 99.99&\footnotesize $\lesssim 0.5$ \\
+\footnotesize ScorePlane 2&\footnotesize 28&\footnotesize \num{8791}&\footnotesize \num{8779}&\footnotesize 99.86&\footnotesize $\approx 0.5$ \\
+\footnotesize ScorePlane 3&\footnotesize 38&\footnotesize \num{8644}&\footnotesize \num{8622}&\footnotesize 99.75&\footnotesize  $\approx 0.7$ \\
+\footnotesize ScorePlane 4&\footnotesize 68&\footnotesize \num{8257}&\footnotesize \num{8216}&\footnotesize 99.50&\footnotesize  $\approx 1$ \\
+\footnotesize ScorePlane 5&\footnotesize 118&\footnotesize \num{7746}&\footnotesize \num{7486}&\footnotesize 96.64&\footnotesize  $\approx 2$ \\
+ScorePlane 6 & 168 & \num{7325} &\footnotesize \num{3502}&\footnotesize 47.81&\footnotesize $\approx 4$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\normalsize
+\noindent \color{blue}\textbf{Caractérisation de l'élargissement}\color{black}
+\footnotesize
+\medskip
+
+\noindent L'évolution de la fraction de particules dans le cercle de $\SI{3}{mm}$ montre une décroissance \textbf{beaucoup plus lente} que pour le collimateur 4 mm :
+
+\begin{itemize}
+\item \textbf{Plans 1--4} : Plus de 99\% des particules restent confinées dans $\bm{r} < \SI{3}{mm}$
+\item \textbf{Plan 5} : Encore 96.6\% dans la zone cible
+\item \textbf{Plan 6} : Transition vers une distribution élargie, mais avec encore 47.8\% dans la cible
+\end{itemize}
+
+\normalsize
+\noindent \color{blue}\textbf{Profil de la distribution radiale}\color{black}
+\footnotesize
+\medskip
+
+\noindent L'analyse des histogrammes radiaux révèle une évolution de forme caractéristique :
+
+\begin{enumerate}
+\item \textbf{Plans 1--4} : Pic \textbf{extrêmement étroit} centré sur $\bm{r} = 0$. Distribution quasi-delta, avec $\bm{\sigma} \lesssim \SI{0.5}{mm}$.
+\item \textbf{Plan 5} : Élargissement modéré. Le pic reste dominant mais une queue apparaît pour $\bm{r} > \SI{3}{mm}$.
+\item \textbf{Plan 6} : Distribution bimodale :
+    \begin{itemize}
+    \item Un pic résiduel pour $\bm{r} < \SI{5}{mm}$ (particules peu diffusées)
+    \item Un plateau pour $\SI{5}{mm} < \bm{r} < \SI{15}{mm}$ (particules diffusées)
+    \end{itemize}
+\end{enumerate}
+
+\noindent Cette structure bimodale au plan 6 suggère deux populations de photons :
+
+\begin{itemize}
+\item Photons de haute énergie : peu diffusés, restant proches de l'axe
+\item Photons de basse énergie : fortement diffusés, formant le halo
+\end{itemize}
+\begin{comment}
+
+
+%===============================================================================
+\normalsize
+\noindent \begin{mdframed}[backgroundcolor=orange!20]
+\subsection{\color{blue}\textbf{Interaction avec la sphère d'eau}\color{black}}
+\end{mdframed}
+\footnotesize
+%===============================================================================
+\medskip
+
+\noindent D'après le fichier log, les interactions avec la sphère d'eau cible (rayon $\SI{3}{mm}$, centrée à $\bm{z} = \SI{185}{mm}$) sont :
+
+\begin{table}[H]
+\centering
+\captionsetup{labelformat=empty}
+\caption{\footnotesize Statistiques d'interaction avec la WaterSphere}
+\begin{tabular}{@{}lc@{}}
+\toprule
+\textbf{Paramètre} & \textbf{Valeur} \\
+\midrule
+\footnotesize Particules entrées dans la sphère &\footnotesize  95 \\
+\footnotesize Interactions dans la sphère &\footnotesize  19 \\
+\footnotesize Efficacité d'interaction &\footnotesize  20\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\noindent L'efficacité globale de la chaîne (source $\rightarrow$ interaction dans la cible) est :
+
+\begin{equation*}
+\bm{\varepsilon_{\text{total}}} = \frac{\bm{19}}{\num{10000000}} = \bm{1.9} \times \bm{10^{-6}} \approx \bm{0.0002}\%
+\end{equation*}
+
+%===============================================================================
+\normalsize
+\noindent \begin{mdframed}[backgroundcolor=orange!20]
+\subsection{\color{blue}\textbf{Discussion physique}\color{black}}
+\end{mdframed}
+\footnotesize
+%===============================================================================
+\medskip
+
+\normalsize
+\noindent \color{blue}\textbf{Avantages du collimateur 1 mm}\color{black}
+\footnotesize
+\medskip
+
+\begin{enumerate}
+\item \textbf{Excellente collimation} : Le faisceau reste confiné sur une très longue distance, avec plus de 99\% des particules dans $\bm{r} < \SI{3}{mm}$ jusqu'à $\bm{z} = \SI{68}{mm}$.
+\item \textbf{Meilleur ciblage} : Près de 50\% des particules atteignent encore la zone cible à $\bm{z} = \SI{168}{mm}$, contre seulement 3\% avec le collimateur 4 mm.
+\item \textbf{Sélection angulaire} : Le collimateur étroit ne transmet que les photons émis dans un cône très étroit, réduisant naturellement la divergence.
+\end{enumerate}
+
+\normalsize
+\noindent \color{blue}\textbf{Inconvénients}\color{black}
+\footnotesize
+\medskip
+
+\begin{enumerate}
+\item \textbf{Faible flux} : Seulement 0.089\% des photons générés traversent le collimateur, soit environ 15 fois moins qu'avec le collimateur 4 mm. 
+\item \textbf{Temps de simulation/expérience} : Pour obtenir la même statistique dans la cible, il faut générer $\sim$15 fois plus d'événements primaires.
+\end{enumerate}
+
+\normalsize
+\noindent \color{blue}\textbf{Compromis diamètre/flux}\color{black}
+\footnotesize
+\medskip
+
+\noindent Le choix du diamètre de collimateur résulte d'un compromis entre :
+
+\begin{equation*}
+\bm{\text{Flux transmis}} \propto \bm{d^2} \quad \text{vs} \quad \text{Qualité de collimation} \propto \frac{\bm{1}}{\bm{d}}
+\end{equation*}
+
+\noindent Pour une application nécessitant un faisceau très fin (irradiation ponctuelle, microbeam), le collimateur 1 mm est clairement supérieur malgré la réduction de flux.
+
+%===============================================================================
+\normalsize
+\noindent \begin{mdframed}[backgroundcolor=orange!20]
+\subsection{\color{blue}\textbf{Conclusion}\color{black}}
+\end{mdframed}
+\footnotesize
+%===============================================================================
+\medskip
+
+\noindent L'analyse des données des six plans de scoring pour le collimateur de 1 mm a permis de caractériser :
+
+\begin{enumerate}
+\item \textbf{Une transmission très sélective} : 0.089\% des photons générés atteignent le premier plan de scoring, contre $\sim$1.4\% pour le collimateur 4 mm.
+\item \textbf{Un faisceau extrêmement collimaté} : 
+    \begin{itemize}
+        \item 99.99\% des particules dans $\bm{r} < \SI{3}{mm}$ au plan 1
+        \item Encore 47.8\% au plan 6 ($\bm{z} = \SI{168}{mm}$)
+    \end{itemize}
+\item \textbf{Une atténuation comparable} : 17.8\% de perte entre les plans extrêmes, similaire au cas 4 mm (18.7\%). 
+\item \textbf{Une production négligeable de secondaires} : 1--3 particules par plan, soit $<0.04\%$ du flux. 
+\item \textbf{Une symétrie azimutale parfaite} : confirmant l'alignement correct du système.
+\end{enumerate}
+
+\noindent Le collimateur de 1 mm offre une qualité de faisceau nettement supérieure au prix d'une réduction significative du flux. Cette configuration est particulièrement adaptée aux applications nécessitant une irradiation très localisée.
+
+\end{comment}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+\end{document}

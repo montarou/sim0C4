@@ -411,6 +411,9 @@ void DetectorConstruction::ConstructGDML()
 
         // MiniX-CollimateurSubAluminium-Aluminium
         // Récupération du volume logique d'intérêt (MiniX-CollimateurSubAluminium-Aluminium)
+
+        /*
+        // Cas du collimateur de 1 mm
         parser.Read("MiniX-CollimateurSubAluminium-Aluminium_1mm.gdml", false); // false -> pour ne pas valider le schema
         //G4LogicalVolume* logicCollimator_1 = parser.GetVolume("MiniX-CollimateurSubAluminium-Aluminium");
         G4LogicalVolume* logicCollimator_1 = parser.GetVolume("MiniX-CollimateurSubAluminium-Aluminium");
@@ -420,8 +423,55 @@ void DetectorConstruction::ConstructGDML()
         }
 
         // Placer dans logicEnveloppe (et non logicWorld) pour que les photons interagissent
-        G4ThreeVector pos4bis(0, 0, 17.95*mm);
-        new G4PVPlacement(nullptr, pos4, logicCollimator_1, "MiniX-CollimateurSubAluminium-Aluminium", logicEnveloppe, false, 0, true);
+
+       G4ThreeVector pos4_1mm(0, 0, 0);
+        new G4PVPlacement(nullptr, pos4_1mm, logicCollimator_1, "MiniX-CollimateurSubAluminium-Aluminium", logicEnveloppe, false, 0, true);
+        */
+
+        /*
+        // Cas du collimateur de 2 mm
+        parser.Read("MiniX-CollimateurSubAluminium-Aluminium_2mm_rotX180.gdml", false); // false -> pour ne pas valider le schema
+        G4LogicalVolume* logicCollimator_1 = parser.GetVolume("MiniX-Assembly-Collimation_2.0mm-CollimatorSubAluminium-Aluminium");
+        if (!logicCollimator_1) {
+                G4Exception("MyDetectorConstruction::ConstructGDML", "GDML01", FatalException,
+                            "MiniX-CollimateurSubAluminium-Aluminium non trouvé dans le fichier GDML.");
+        }
+
+        // Placer dans logicEnveloppe (et non logicWorld) pour que les photons interagissent
+
+        G4ThreeVector pos4_2mm(0, 0, 16.45*mm);
+        new G4PVPlacement(nullptr, pos4_2mm, logicCollimator_1, "MiniX-Assembly-Collimation_2.0mm-CollimatorSubAluminium-Aluminium", logicEnveloppe, false, 0, true);
+         */
+
+        /*
+         // Cas du collimateur de 3 mm
+        parser.Read("MiniX-CollimateurSubAluminium-Aluminium_3mm_rotX180.gdml", false); // false -> pour ne pas valider le schema
+        G4LogicalVolume* logicCollimator_1 = parser.GetVolume("MiniX-Assembly-Collimation_3.0mm-CollimatorSubAluminium-Aluminium");
+        if (!logicCollimator_1) {
+                G4Exception("MyDetectorConstruction::ConstructGDML", "GDML01", FatalException,
+                            "MiniX-CollimateurSubAluminium-Aluminium non trouvé dans le fichier GDML.");
+        }
+
+        // Placer dans logicEnveloppe (et non logicWorld) pour que les photons interagissent
+
+        G4ThreeVector pos4_3mm(0, 0, 16.45*mm);
+        new G4PVPlacement(nullptr, pos4_3mm, logicCollimator_1, "MiniX-Assembly-Collimation_3.0mm-CollimatorSubAluminium-Aluminium", logicEnveloppe, false, 0, true);
+         */
+
+
+        // Cas du collimateur de 4 mm
+        // Recuperation du volume logique d'interet (CollimateurAluminium-Aluminium)
+        parser.Read("MiniX-CollimateurSubAluminium-Aluminium_4mm.gdml", false); // false -> pour ne pas valider le schema
+        G4LogicalVolume* logicCollimator_1 = parser.GetVolume("CollimateurAluminium-Aluminium");
+        if (!logicCollimator_1) {
+                G4Exception("MyDetectorConstruction::ConstructGDML", "GDML01", FatalException,
+                            "MiniX-CollimateurSubAluminium-Aluminium non trouvé dans le fichier GDML.");
+        }
+
+        // Placer dans logicEnveloppe (et non logicWorld) pour que les photons interagissent
+
+        G4ThreeVector pos4_4mm(0, 0, 17.95*mm);
+        new G4PVPlacement(nullptr, pos4_4mm, logicCollimator_1, "CollimateurAluminium-Aluminium", logicEnveloppe, false, 0, true);
 
         // Couleur pour visualisation
         G4VisAttributes* visAttr5 = new G4VisAttributes(G4Colour(1, 0, 1, 0.3));
@@ -442,11 +492,12 @@ void DetectorConstruction::ConstructGDML()
 
 
 
-
         // MiniX-CollimateurSubLaiton-Brass
+
+        /*
+        // Cas du collimateur de 1 mm
         // Récupération du volume logique d'intérêt (MiniX-CollimateurSubLaiton-Brass)
         parser.Read("MiniX-CollimateurSubLaiton-Brass_1mm.gdml", false); // false -> pour ne pas valider le schema
-        //G4LogicalVolume* logicCollimator_3 = parser.GetVolume("MiniX-CollimateurSubLaiton-Brass");
         G4LogicalVolume* logicCollimator_3 = parser.GetVolume("MiniX-CollimateurSubLaiton-Brass");
         if (!logicCollimator_3) {
                 G4Exception("MyDetectorConstruction::ConstructGDML", "GDML01", FatalException,
@@ -454,7 +505,51 @@ void DetectorConstruction::ConstructGDML()
         }
 
         // Placer dans logicEnveloppe (et non logicWorld) pour que les photons interagissent
-        new G4PVPlacement(nullptr, pos4, logicCollimator_3, "MiniX-CollimateurSubLaiton-Brass", logicEnveloppe, false, 0, true);
+        new G4PVPlacement(nullptr, pos4_1mm, logicCollimator_3, "MiniX-CollimateurSubLaiton-Brass", logicEnveloppe, false, 0, true);
+        */
+
+        /*
+        // Cas du collimateur de 2 mm
+        // Récupération du volume logique d'intérêt (MiniX-Assembly-Collimation_2.0mm-CollimatorSubBrass-Brass)
+        parser.Read("MiniX-CollimateurSubLaiton-Brass_2mm_rotX180.gdml", false); // false -> pour ne pas valider le schema
+        G4LogicalVolume* logicCollimator_3 = parser.GetVolume("MiniX-Assembly-Collimation_2.0mm-CollimatorSubBrass-Brass");
+        if (!logicCollimator_3) {
+                G4Exception("MyDetectorConstruction::ConstructGDML", "GDML01", FatalException,
+                            "MiniX-CollimateurSubLaiton-Brass non trouvé dans le fichier GDML.");
+        }
+
+        // Placer dans logicEnveloppe (et non logicWorld) pour que les photons interagissent
+        new G4PVPlacement(nullptr, pos4_2mm, logicCollimator_3, "MiniX-Assembly-Collimation_2.0mm-CollimatorSubBrass-Brass", logicEnveloppe, false, 0, true);
+        */
+
+
+        /*
+        // Cas du collimateur de 3 mm
+        // Récupération du volume logique d'intérêt (MiniX-Assembly-Collimation_3.0mm-CollimatorSubBrass-Brass)
+        parser.Read("MiniX-CollimateurSubLaiton-Brass_3mm_rotX180.gdml", false); // false -> pour ne pas valider le schema
+        G4LogicalVolume* logicCollimator_3 = parser.GetVolume("MiniX-Assembly-Collimation_3.0mm-CollimatorSubBrass-Brass");
+        if (!logicCollimator_3) {
+                G4Exception("MyDetectorConstruction::ConstructGDML", "GDML01", FatalException,
+                            "MiniX-CollimateurSubLaiton-Brass non trouvé dans le fichier GDML.");
+        }
+
+        // Placer dans logicEnveloppe (et non logicWorld) pour que les photons interagissent
+        new G4PVPlacement(nullptr, pos4_3mm, logicCollimator_3, "MiniX-Assembly-Collimation_3.0mm-CollimatorSubBrass-Brass", logicEnveloppe, false, 0, true);
+        */
+
+
+        // Cas du collimateur de 4 mm
+        // Récupération du volume logique d'intérêt (CollimateurLaiton-Brass)
+        parser.Read("MiniX-CollimateurSubLaiton-Brass_4mm.gdml", false); // false -> pour ne pas valider le schema
+        G4LogicalVolume* logicCollimator_3 = parser.GetVolume("CollimateurLaiton-Brass");
+        if (!logicCollimator_3) {
+                G4Exception("MyDetectorConstruction::ConstructGDML", "GDML01", FatalException,
+                            "MiniX-CollimateurSubLaiton-Brass non trouvé dans le fichier GDML.");
+        }
+
+        // Placer dans logicEnveloppe (et non logicWorld) pour que les photons interagissent
+        new G4PVPlacement(nullptr, pos4_4mm, logicCollimator_3, "CollimateurLaiton-Brass", logicEnveloppe, false, 0, true);
+
 
         // Couleur pour visualisation
         G4VisAttributes* visAttr6 = new G4VisAttributes(G4Colour(1, 0, 0, 0.3));

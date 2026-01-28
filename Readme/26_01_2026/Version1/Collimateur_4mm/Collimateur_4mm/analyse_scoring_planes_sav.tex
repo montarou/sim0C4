@@ -1,0 +1,352 @@
+\documentclass[11pt,a4paper]{article}
+
+% Packages
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{siunitx}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{hyperref}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{float}
+\usepackage{xcolor}
+
+% Configuration siunitx
+\sisetup{
+    locale = FR,
+    separate-uncertainty = true,
+    per-mode = symbol
+}
+
+\title{Analyse des distributions spatiales dans les plans de scoring\\
+\large Simulation Monte Carlo de transport de particules}
+\author{GM}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+
+%\tableofcontents
+\newpage
+\begin{comment}
+
+\begin{tcolorbox}[colback=blue!5,colframe=blue,title=\textbf{Configuration}]
+\noindent ${\rm \; \; \; \; \; \; }$ \textbf{-} \; Analyse des \color{blue}\textbf{distributions spatiales des particules}\color{black} \;  enregistrées dans six plans de scoring positionnés à différentes distances le long de l'axe $\bm{z}$.
+\noindent ${\rm \; \; \; \; \; \; }$ \textbf{-} \; Les résultats permettent de caractériser \color{blue}\textbf{l'élargissement du faisceau}\color{black} \;  de particules primaires ainsi que la production de particules secondaires
+\end{tcolorbox}
+
+
+%==============================================================================
+\normalsize
+\noindent \begin{mdframed}[backgroundcolor=orange!20]
+\section{\Large \color{blue} \textbf{Géométrie}\color{black}}
+\end{mdframed}
+\footnotesize
+%==============================================================================
+
+
+\noindent Cette analyse porte sur les données issues d'une simulation Monte Carlo de transport de particules, vraisemblablement réalisée avec Geant4. Six plans de scoring ont été positionnés perpendiculairement à l'axe de propagation du faisceau ($\bm{z}$) aux positions suivantes :\\
+
+\begin{equation*}
+z_i \in \{18, 28, 38, 68, 118, 168\} \, \si{mm}
+\end{equation*}
+
+\noindent Les plans de scoring enregistrent les coordonnées d'impact $(\bm{}x, \bm{}y)$ de chaque particule traversant le plan, ainsi que l'identifiant du parent (\texttt{parentID}) permettant de distinguer les particules primaires (\texttt{parentID = 0}) des particules secondaires (\texttt{parentID $\neq$ 0}).\\
+
+\noindent Un cercle de référence de rayon $\bm{r} = \SI{3}{mm}$ est représenté sur les figures, correspondant vraisemblablement à la projection d'une sphère cible dans le dispositif expérimental simulé.\\
+
+
+%==============================================================================
+\normalsize
+\noindent \begin{mdframed}[backgroundcolor=orange!20]
+\section{\Large \color{blue} \textbf{Source}\color{black}}
+\end{mdframed}
+\footnotesize
+%==============================================================================
+
+
+%==============================================================================
+\normalsize
+\noindent \begin{mdframed}[backgroundcolor=orange!20]
+\section{\Large \color{blue} \textbf{Collimateur 1 mm}\color{black}}
+\end{mdframed}
+\footnotesize
+%==============================================================================
+
+
+%==============================================================================
+\normalsize
+\noindent \begin{mdframed}[backgroundcolor=orange!20]
+\section{\Large \color{blue} \textbf{Collimateur 4 mm}\color{black}}
+\end{mdframed}
+\footnotesize
+%==============================================================================
+
+%===============================================================================
+\normalsize
+\noindent \begin{mdframed}[backgroundcolor=orange!20]
+\subsection{\color{blue}\textbf{Statistiques globales}\color{black}}
+\end{mdframed}
+\footnotesize
+%===============================================================================
+\medskip
+
+\normalsize
+\noindent \color{blue}\textbf{Comptage des particules par plan}\color{black}
+\footnotesize
+\medskip
+
+
+\noindent Le tableau suivant présente les statistiques complètes pour chaque plan de scoring.\\
+
+\begin{table}[H]
+\centering
+\captionsetup{labelformat=empty}
+\caption{\footnotesize Statistiques des particules enregistrées dans chaque plan de scoring}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+\footnotesize Plan &\footnotesize Position $z$ &\footnotesize $N_{\text{total}}$ &\footnotesize $N_{\text{prim}}$ &\footnotesize $N_{\text{sec}}$ &\footnotesize Fraction sec. \\
+     & (mm) & & & & (\%) \\
+\midrule
+\footnotesize ScorePlane 1 &\footnotesize 18  &\footnotesize \num{138572} &\footnotesize \num{138512} &\footnotesize 60 &\footnotesize 0.043 \\
+\footnotesize ScorePlane 2 &\footnotesize 28  &\footnotesize \num{136304} &\footnotesize \num{136265} &\footnotesize 39 &\footnotesize 0.029 \\
+\footnotesize ScorePlane 3 &\footnotesize 38  &\footnotesize \num{133993} &\footnotesize \num{133950} &\footnotesize 43 &\footnotesize 0.032 \\
+\footnotesize ScorePlane 4 &\footnotesize 68  &\footnotesize \num{127781} &\footnotesize \num{127730} &\footnotesize 51 &\footnotesize 0.040 \\
+\footnotesize ScorePlane 5 &\footnotesize 118 &\footnotesize \num{119445} &\footnotesize \num{119397} &\footnotesize 48 &\footnotesize 0.040 \\
+\footnotesize ScorePlane 6 &\footnotesize 168 &\footnotesize \num{112691} &\footnotesize \num{112650} &\footnotesize 41 &\footnotesize 0.036 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\normalsize
+\noindent \color{blue}\textbf{Atténuation du faisceau}\color{black}
+\footnotesize
+\medskip
+
+\noindent L'évolution du nombre de particules primaires avec la distance peut être analysée. Entre le premier et le dernier plan de scoring, on observe une réduction de :\\
+
+\begin{equation*}
+\bm{\Delta N_{\text{prim}}} = \bm{N_{\text{prim}}^{(1)}} - \bm{N_{\text{prim}}^{(6)}} = \bm{138512} - \bm{112650} = \num{25862} \text{ particules}
+\end{equation*}
+
+\noindent Ce qui correspond à une atténuation relative de :\\
+
+\begin{equation*}
+\frac{\bm{\Delta N_{\text{prim}}}}{\bm{N_{\text{prim}}^{(1)}}} = \frac{\bm{25862}}{\bm{138512}} \approx \bm{}18.7\%
+\end{equation*}
+
+\noindent Cette atténuation peut être attribuée à plusieurs mécanismes physiques :\\
+\begin{itemize}
+\item Absorption dans les matériaux traversés
+\item Diffusion hors de l'acceptance géométrique des plans de scoring ($\pm\SI{25}{mm}$)
+\item Réactions nucléaires convertissant les primaires en secondaires
+\end{itemize}
+
+\normalsize
+\noindent \color{blue}\textbf{Production de particules secondaires}\color{black}
+\footnotesize
+\medskip
+
+\noindent Le nombre de particules secondaires reste remarquablement faible et stable, variant entre 39 et 60 particules selon le plan. La fraction de secondaires ne dépasse jamais 0.05\% du flux total. Cette faible production suggère \\
+\begin{itemize}
+\item Un matériau cible de faible numéro atomique $\bm{Z}$
+\item Des particules primaires de relativement basse énergie
+\item Une faible section efficace de production de secondaires dans les conditions simulées
+\end{itemize}
+
+%===============================================================================
+\normalsize
+\noindent \begin{mdframed}[backgroundcolor=orange!20]
+\subsection{\color{blue}\textbf{Analyse des distributions spatiales}\color{black}}
+\end{mdframed}
+\footnotesize
+%===============================================================================
+\medskip
+
+\normalsize
+\noindent \color{blue}\textbf{Distributions 2D (vues LEGO)}\color{black}
+\footnotesize
+\medskip
+
+\noindent Les figures LEGO présentent les distributions bidimensionnelles $\bm{N}(\bm{x}, \bm{y})$ avec une échelle logarithmique sur l'axe $\bm{z}$ (comptages). Cette représentation permet de visualiser simultanément le pic central intense et les queues de distribution de faible statistique.\\
+
+\normalsize
+\noindent \color{blue}\textbf{Évolution de la distribution des primaires}\color{black}
+\footnotesize
+\medskip
+
+\noindent L'analyse des histogrammes LEGO révèle une évolution caractéristique :\\
+
+\begin{enumerate}
+\item \textbf{Plans 1--2} ($z = 18$--$\SI{28}{mm}$) : Distribution très concentrée, pic central dépassant $10^4$ coups/bin. La forme est quasi-gaussienne avec une largeur à mi-hauteur de l'ordre de quelques millimètres.
+\item \textbf{Plan 3} ($z = \SI{38}{mm}$) : Début visible de l'élargissement du faisceau. Le pic central diminue en intensité tandis que les ailes se développent.
+\item \textbf{Plans 4--5} ($z = 68$--$\SI{118}{mm}$) : Élargissement prononcé. La distribution prend une forme en plateau avec des bords bien définis, caractéristique d'une distribution uniforme dans un disque.
+\item \textbf{Plan 6} ($z = \SI{168}{mm}$) : Distribution quasi-uniforme sur un disque de rayon $\approx \SI{20}{mm}$. Le pic central a pratiquement disparu, avec des comptages de l'ordre de $10^1$--$10^2$ coups/bin.
+\end{enumerate}
+
+\normalsize
+\noindent \color{blue}\textbf{Distribution des secondaires}\color{black}
+\footnotesize
+\medskip
+
+\noindent Les particules secondaires présentent une distribution spatiale différente \\
+
+\begin{itemize}
+\item Aux premiers plans, concentration près de l'axe du faisceau (zone d'interaction maximale)
+\item Aux plans éloignés, distribution plus étalée reflétant la diffusion angulaire lors de leur création
+\item Statistique très faible limitant l'interprétation détaillée
+\end{itemize}
+
+\normalsize
+\noindent \color{blue}\textbf{Distributions 2D (vues COLZ)}\color{black}
+\footnotesize
+\medskip
+
+\noindent Les représentations en palette de couleurs (COLZ) offrent une vue de dessus permettant de mieux apprécier la géométrie de la distribution. Le cercle rouge de rayon $\SI{3}{mm}$ sert de référence spatiale.\\
+
+\normalsize
+\noindent \color{blue}\textbf{Observations principales}\color{black}
+\footnotesize
+\medskip
+
+\begin{itemize}
+\item \textbf{Plans 1--2} : La quasi-totalité des particules est contenue dans le cercle de référence de $\SI{3}{mm}$. Distribution circulaire symétrique centrée sur l'origine.
+\item \textbf{Plan 3} : Le faisceau commence à déborder du cercle de référence. On observe un halo diffus autour du cœur intense.  
+\item \textbf{Plans 4--6} : Le cercle de référence ne contient plus qu'une fraction minoritaire des particules. La distribution couvre progressivement tout le plan de scoring.
+\end{itemize}
+
+\normalsize
+\noindent \color{blue}\textbf{Symétrie azimutale}\color{black}
+\footnotesize
+\medskip
+
+\noindent La symétrie circulaire observée dans tous les plans confirme :\\
+
+\begin{itemize}
+\item L'alignement correct du faisceau avec l'axe $\bm{z}$
+\item L'absence de champ magnétique transverse ou d'asymétrie géométrique
+\item Un faisceau incident de profil circulaire symétrique
+\end{itemize}
+
+%===============================================================================
+\normalsize
+\noindent \begin{mdframed}[backgroundcolor=orange!20]
+\subsection{\color{blue}\textbf{Analyse des distributions radiales}\color{black}}
+\end{mdframed}
+\footnotesize
+%===============================================================================
+\medskip
+
+\normalsize
+\noindent \color{blue}\textbf{Définition et méthode}\color{black}
+\footnotesize
+\medskip
+
+\noindent La distribution radiale $\bm{N}(\bm{r})$ est obtenue par projection azimutale :
+
+\begin{equation*}
+\bm{r}= \sqrt{\bm{x^2} + \bm{y^2}}
+\end{equation*}
+
+\noindent Cette représentation permet de quantifier l'élargissement du faisceau indépendamment de l'angle azimutal. \\
+
+\normalsize
+\noindent \color{blue}\textbf{Évolution avec la distance}\color{black}
+\footnotesize
+\medskip
+
+\noindent Le tableau suivant présente les comptages dans la région $\bm{r} < \SI{3}{mm}$ pour chaque plan\\
+
+\begin{table}[H]
+\centering
+\captionsetup{labelformat=empty}
+\caption{Fraction des particules dans la zone centrale ($\bm{r} < \SI{3}{mm}$)}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+\footnotesize Plan &\footnotesize Position $\bm{z}$ &\footnotesize $\bm{N_{\text{total}}}$ & \footnotesize $\bm{N_{r<3\text{mm}}}$ &\footnotesize Fraction &\footnotesize 
+$\bm{r}_{\bm{\text{eff}}}$ estimé \\
+     &\footnotesize (mm) &\footnotesize & &\footnotesize (\%) & (mm) \\
+\midrule
+\footnotesize ScorePlane 1 &\footnotesize 18  &\footnotesize \num{138572} &\footnotesize \num{138550} &\footnotesize 99.98 &\footnotesize $\lesssim 3$ \\
+\footnotesize ScorePlane 2 &\footnotesize 28  &\footnotesize \num{136304} &\footnotesize \num{135679} &\footnotesize 99.54 &\footnotesize $\approx 3$ \\
+\footnotesize ScorePlane 3 &\footnotesize 38  &\footnotesize \num{133993} &\footnotesize \num{81903}  & \footnotesize61.12 &\footnotesize $\approx 5$ \\
+\footnotesize ScorePlane 4 &\footnotesize 68  &\footnotesize \num{127781} &\footnotesize \num{24175}  &\footnotesize 18.92 &\footnotesize $\approx 8$ \\
+\footnotesize ScorePlane 5 &\footnotesize 118 &\footnotesize \num{119445} &\footnotesize \num{7464}   &\footnotesize 6.25  &\footnotesize $\approx 12$ \\
+\footnotesize ScorePlane 6 &\footnotesize 168 &\footnotesize \num{112691} &\footnotesize \num{3489}   &\footnotesize3.10   &\footnotesize $\approx 17$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\normalsize
+\noindent \color{blue}\textbf{Caractérisation de l'élargissement}\color{black}
+\footnotesize
+\medskip
+
+\noindent L'évolution de la fraction de particules dans le cercle de $\SI{3}{mm}$ montre une décroissance rapide :\\
+
+\begin{itemize}
+\item Passage de 99.98\% à 3.10\% entre les plans extrêmes
+\item Transition brutale entre les plans 2 et 4 (de 99.5\% à 19\%)
+\end{itemize}
+
+\noindent Cette évolution est cohérente avec un mécanisme de diffusion multiple (multiple scattering) dans un matériau, où l'écart-type angulaire $\theta_0$ s'accumule avec l'épaisseur traversée selon :\\
+
+\begin{equation*}
+\bm{\sigma_r(z)} \approx \bm{z} \cdot \bm{\theta_{\text{RMS}}}
+\end{equation*}
+
+\normalsize
+\noindent \color{blue}\textbf{Profil de la distribution radiale}\color{black}
+\footnotesize
+\medskip
+
+\noindent L'analyse des histogrammes radiaux montre une transition de forme :\\
+
+\begin{enumerate}
+\item \textbf{Plan 1} : Pic étroit à $\bm{r} \approx 0$ avec décroissance rapide. Distribution proche d'une gaussienne $\exp(-\bm{r^2}/\bm{2\sigma^2})$.
+\item \textbf{Plans 2--3} : Élargissement progressif avec apparition d'une queue à grand $\bm{r}$. 
+\item \textbf{Plans 4--6} : Plateau de distribution pour $\bm{r} < \bm{r_{\text{max}}}$ puis coupure. La forme tend vers une distribution uniforme dans un disque : $\bm{N}(\bm{r}) \propto \bm{r}$ pour $\bm{r} < \bm{R_{\text{max}}}$.
+\end{enumerate}
+
+\normalsize
+\noindent \color{blue}\textbf{Conclusion}\color{black}
+\footnotesize
+\medskip
+
+\noindent L'analyse des données des six plans de scoring a permis de caractériser :\\
+
+\begin{enumerate}
+\item \textbf{L'atténuation du faisceau primaire} : Réduction de 18.7\% du flux entre $\bm{z} = \SI{18}{mm}$ et $\bm{z} = \SI{168}{mm}$, indiquant une absorption modérée dans le dispositif.
+\item \textbf{L'élargissement spatial} : Transition d'une distribution gaussienne étroite ($\bm{\sigma} \lesssim \SI{1}{mm}$) vers une distribution quasi-uniforme dans un disque de $\SI{20}{mm}$ de rayon, caractéristique de la diffusion multiple. 
+\item \textbf{La faible production de secondaires} : Moins de 0.05\% du flux total, suggérant des conditions de faible production (basse énergie ou matériau de faible $\bm{Z}$). 
+\item \textbf{La symétrie azimutale} : Parfaitement préservée à travers tous les plans, confirmant un alignement correct et l'absence de champs transverses.
+\end{enumerate}
+
+\noindent Ces résultats fournissent une base quantitative pour la validation du code de simulation et l'optimisation de la configuration expérimentale.
+
+%======================================================================
+\appendix
+\section{Résumé des fichiers générés}
+%======================================================================
+
+\noindent Le script \texttt{plot\_scoring\_planes.C} génère les fichiers suivants :
+
+\begin{enumerate}
+    \item \texttt{scoring\_planes\_all.png} -- Distribution 2D LEGO, toutes particules
+    \item \texttt{scoring\_planes\_primary.png} -- Distribution 2D LEGO, primaires uniquement
+    \item \texttt{scoring\_planes\_secondary.png} -- Distribution 2D LEGO, secondaires uniquement
+    \item \texttt{scoring\_planes\_colz.png} -- Vue de dessus COLZ, toutes particules
+    \item \texttt{scoring\_planes\_colz\_primaries.png} -- Vue de dessus COLZ, primaires
+    \item \texttt{scoring\_planes\_colz\_secondaries.png} -- Vue de dessus COLZ, secondaires
+    \item \texttt{scoring\_planes\_radial.png} -- Distributions radiales $N(r)$
+\end{enumerate}
+
+\end{comment}
+
+\end{document}
